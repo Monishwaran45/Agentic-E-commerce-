@@ -1,3 +1,4 @@
+import { productImage } from '../utils/productImage';
 import React, { useState, useMemo, useRef } from 'react';
 import {
   Library,
@@ -178,7 +179,7 @@ export default function CatalogSidebar({
                     title={`Click to checkout ${item.name}`}
                   >
                     <img
-                      src={item.image || DEFAULT_FALLBACK_IMAGE}
+                      src={productImage(item)}
                       alt={item.name}
                       className="catalog-item-thumb"
                       loading="lazy"

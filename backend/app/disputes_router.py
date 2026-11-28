@@ -8,20 +8,44 @@ import os
 import json
 import time
 from typing import Dict, Any, Optional, List
-from fastapi import APIRouter, HTTPException, Header, status
+import hmac
+from fastapi import APIRouter, Depends, HTTPException, Header, Request, status
 from pydantic import BaseModel
 
 router = APIRouter(tags=["paypal_disputes"])
 
-DISPUTES_FILE = os.path.join(os.path.dirname(__file__), "local_disputes.json")
+
+def require_dispute_operator(request: Request, x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key")) -> None:
+    """Dispute decisions change case state: with ADMIN_API_KEY configured (production)
+    they need the admin key; in local demo mode (no key set) only localhost may act."""
+    admin_key = os.getenv("ADMIN_API_KEY", "")
+    if x_admin_key and not (admin_key and hmac.compare_digest(x_admin_key, admin_key)):
+        raise HTTPException(status_code=401, detail="Invalid admin key.")  # a wrong key is never ignored
+    if admin_key:
+        if not x_admin_key or not hmac.compare_digest(x_admin_key, admin_key):
+            raise HTTPException(status_code=401, detail="Dispute actions require admin credentials (X-Admin-Key).")
+        return
+    host = request.client.host if request.client else ""
+    if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(status_code=401, detail="Dispute actions are disabled for remote callers until ADMIN_API_KEY is configured.")
+
+
+# Tracked seed data (read-only) vs. runtime state (git-ignored), so running the
+# app or the tests never dirties the committed seed file.
+SEED_DISPUTES_FILE = os.path.join(os.path.dirname(__file__), "local_disputes.json")
+DISPUTES_FILE = os.getenv(
+    "DISPUTES_STATE_FILE",
+    os.path.join(os.path.dirname(__file__), "local_disputes.runtime.json"),
+)
 
 _DISPUTES_DB: Dict[str, Dict[str, Any]] = {}
 
 def load_disputes():
     global _DISPUTES_DB
-    if os.path.exists(DISPUTES_FILE):
+    source = DISPUTES_FILE if os.path.exists(DISPUTES_FILE) else SEED_DISPUTES_FILE
+    if os.path.exists(source):
         try:
-            with open(DISPUTES_FILE, "r", encoding="utf-8") as f:
+            with open(source, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 for item in data:
                     dispute_id = item.get("id") or item.get("dispute_id")
@@ -109,8 +133,8 @@ def get_dispute_by_id(dispute_id: str):
     return {"success": True, "dispute": dispute}
 
 
-@router.post("/api/disputes/{dispute_id}/evidence")
-@router.post("/disputes/{dispute_id}/evidence")
+@router.post("/api/disputes/{dispute_id}/evidence", dependencies=[Depends(require_dispute_operator)])
+@router.post("/disputes/{dispute_id}/evidence", dependencies=[Depends(require_dispute_operator)])
 def update_dispute_evidence(dispute_id: str, req: EvidenceUpdateRequest):
     dispute = _DISPUTES_DB.get(dispute_id)
     if not dispute:
@@ -123,8 +147,8 @@ def update_dispute_evidence(dispute_id: str, req: EvidenceUpdateRequest):
     return {"success": True, "dispute": dispute}
 
 
-@router.post("/api/disputes/{dispute_id}/redraft")
-@router.post("/disputes/{dispute_id}/redraft")
+@router.post("/api/disputes/{dispute_id}/redraft", dependencies=[Depends(require_dispute_operator)])
+@router.post("/disputes/{dispute_id}/redraft", dependencies=[Depends(require_dispute_operator)])
 def redraft_dispute(dispute_id: str):
     dispute = _DISPUTES_DB.get(dispute_id)
     if not dispute:
@@ -144,8 +168,8 @@ def redraft_dispute(dispute_id: str):
     return {"success": True, "dispute": dispute, "redrafted_text": new_text}
 
 
-@router.post("/api/disputes/{dispute_id}/approve")
-@router.post("/disputes/{dispute_id}/approve")
+@router.post("/api/disputes/{dispute_id}/approve", dependencies=[Depends(require_dispute_operator)])
+@router.post("/disputes/{dispute_id}/approve", dependencies=[Depends(require_dispute_operator)])
 def approve_dispute_endpoint(dispute_id: str, req: Optional[ApproveRequest] = None):
     dispute = _DISPUTES_DB.get(dispute_id)
     if not dispute:
@@ -168,8 +192,8 @@ def approve_dispute_endpoint(dispute_id: str, req: Optional[ApproveRequest] = No
     }
 
 
-@router.post("/api/disputes/{dispute_id}/reject")
-@router.post("/disputes/{dispute_id}/reject")
+@router.post("/api/disputes/{dispute_id}/reject", dependencies=[Depends(require_dispute_operator)])
+@router.post("/disputes/{dispute_id}/reject", dependencies=[Depends(require_dispute_operator)])
 def reject_dispute_endpoint(dispute_id: str, req: Optional[RejectRequest] = None):
     dispute = _DISPUTES_DB.get(dispute_id)
     if not dispute:
@@ -186,8 +210,8 @@ def reject_dispute_endpoint(dispute_id: str, req: Optional[RejectRequest] = None
     return {"success": True, "dispute": dispute}
 
 
-@router.post("/api/sync")
-@router.post("/sync")
+@router.post("/api/sync", dependencies=[Depends(require_dispute_operator)])
+@router.post("/sync", dependencies=[Depends(require_dispute_operator)])
 def sync_disputes_endpoint():
     return {"success": True, "count": len(_DISPUTES_DB), "disputes": list(_DISPUTES_DB.values())}
 
@@ -214,8 +238,8 @@ class WebhookSimRequest(BaseModel):
     carrier: Optional[str] = "BlueDart Express"
 
 
-@router.post("/api/disputes/simulate-webhook")
-@router.post("/disputes/simulate-webhook")
+@router.post("/api/disputes/simulate-webhook", dependencies=[Depends(require_dispute_operator)])
+@router.post("/disputes/simulate-webhook", dependencies=[Depends(require_dispute_operator)])
 def simulate_dispute_webhook(req: WebhookSimRequest):
     new_id = f"PP-D-{int(time.time()) % 10000000}"
     tracking_num = f"BLR{int(time.time()) % 1000000}"

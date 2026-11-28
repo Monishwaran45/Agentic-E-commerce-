@@ -141,13 +141,13 @@ export default function AutonomousPipelineTelemetry({
 
   return (
     <div style={{
-      background: '#0d1527',
-      border: '1px solid #1e293b',
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-subtle)',
       borderRadius: '12px',
       padding: '16px',
-      color: '#f8fafc',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+      color: 'var(--text-main)',
+      fontFamily: 'inherit',
+      boxShadow: 'var(--shadow-sm)',
     }}>
       {/* Top Header & Simulation Controls */}
       <div style={{
@@ -156,14 +156,14 @@ export default function AutonomousPipelineTelemetry({
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '12px',
-        borderBottom: '1px solid #1e293b',
+        borderBottom: '1px solid var(--border-subtle)',
         paddingBottom: '14px',
         marginBottom: '16px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            background: 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
-            color: '#000000',
+            background: 'linear-gradient(135deg, var(--accent-info) 0%, var(--accent-info) 100%)',
+            color: '#ffffff',
             padding: '6px',
             borderRadius: '8px',
             display: 'flex',
@@ -173,11 +173,11 @@ export default function AutonomousPipelineTelemetry({
             <Cpu size={18} strokeWidth={2.5} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#f1f5f9' }}>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-main)' }}>
               Autonomous Recovery Pipeline Telemetry
             </h3>
-            <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-              Target: <strong style={{ color: '#38bdf8' }}>{activeCaseId}</strong> • Amount: <strong>{amountFormatted}</strong> • Debtor: {customerName}
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Target: <strong style={{ color: 'var(--accent-info)' }}>{activeCaseId}</strong> • Amount: <strong>{amountFormatted}</strong> • Debtor: {customerName}
             </span>
           </div>
         </div>
@@ -190,8 +190,8 @@ export default function AutonomousPipelineTelemetry({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: isRunning ? '#1e293b' : '#38bdf8',
-              color: isRunning ? '#64748b' : '#000000',
+              background: isRunning ? 'var(--border-subtle)' : 'var(--accent-info)',
+              color: isRunning ? 'var(--text-dim)' : '#ffffff',
               border: 'none',
               padding: '6px 12px',
               borderRadius: '6px',
@@ -201,7 +201,7 @@ export default function AutonomousPipelineTelemetry({
               transition: 'all 0.15s ease',
             }}
           >
-            <Play size={13} fill={isRunning ? 'none' : '#000000'} />
+            <Play size={13} fill={isRunning ? 'none' : '#ffffff'} />
             <span>{isRunning ? 'Running Simulation...' : 'Simulate Pipeline Run'}</span>
           </button>
 
@@ -212,9 +212,9 @@ export default function AutonomousPipelineTelemetry({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: '#1e293b',
-              color: '#f59e0b',
-              border: '1px solid rgba(245, 158, 11, 0.3)',
+              background: 'var(--border-subtle)',
+              color: 'var(--accent-amber)',
+              border: '1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent)',
               padding: '6px 12px',
               borderRadius: '6px',
               fontSize: '12px',
@@ -244,15 +244,15 @@ export default function AutonomousPipelineTelemetry({
               key={phase.id}
               style={{
                 background: isCurrent
-                  ? 'rgba(56, 189, 248, 0.12)'
+                  ? 'color-mix(in srgb, var(--accent-info) 12%, transparent)'
                   : isDone
-                  ? 'rgba(34, 197, 94, 0.08)'
-                  : '#101a30',
+                  ? 'color-mix(in srgb, var(--accent-success) 8%, transparent)'
+                  : 'var(--bg-card)',
                 border: isCurrent
-                  ? '1px solid #38bdf8'
+                  ? '1px solid var(--accent-info)'
                   : isDone
-                  ? '1px solid rgba(34, 197, 94, 0.4)'
-                  : '1px solid #1e293b',
+                  ? '1px solid color-mix(in srgb, var(--accent-success) 40%, transparent)'
+                  : '1px solid var(--border-subtle)',
                 borderRadius: '8px',
                 padding: '10px',
                 position: 'relative',
@@ -263,7 +263,7 @@ export default function AutonomousPipelineTelemetry({
                 <span style={{
                   fontSize: '10px',
                   fontWeight: 700,
-                  color: isCurrent ? '#38bdf8' : isDone ? '#22c55e' : '#64748b',
+                  color: isCurrent ? 'var(--accent-info)' : isDone ? 'var(--accent-success)' : 'var(--text-dim)',
                 }}>
                   PHASE 0{phase.id}
                 </span>
@@ -274,22 +274,22 @@ export default function AutonomousPipelineTelemetry({
                     width: '8px',
                     height: '8px',
                     borderRadius: '50%',
-                    background: '#38bdf8',
-                    boxShadow: '0 0 8px #38bdf8',
+                    background: 'var(--accent-info)',
+                    boxShadow: '0 0 8px var(--accent-info)',
                   }} />
                 ) : (
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#334155' }} />
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--border-strong)' }} />
                 )}
               </div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#f1f5f9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {phase.name}
               </div>
-              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
-                Agent: <span style={{ color: '#cbd5e1' }}>{phase.agent}</span>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                Agent: <span style={{ color: 'var(--text-muted)' }}>{phase.agent}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px', fontSize: '9px', color: '#64748b' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px', fontSize: '9px', color: 'var(--text-dim)' }}>
                 <span>{phase.latency}</span>
-                <span style={{ color: '#22c55e' }}>{phase.confidence}</span>
+                <span style={{ color: 'var(--accent-success)' }}>{phase.confidence}</span>
               </div>
             </div>
           );
@@ -298,24 +298,24 @@ export default function AutonomousPipelineTelemetry({
 
       {/* Live Streaming Reasoning Console */}
       <div style={{
-        background: '#070b14',
-        border: '1px solid #1e293b',
+        background: 'var(--bg-subtle)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: '8px',
         overflow: 'hidden',
       }}>
         <div style={{
           padding: '8px 12px',
-          background: '#0a0f1d',
-          borderBottom: '1px solid #1e293b',
+          background: 'var(--bg-subtle)',
+          borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#cbd5e1' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
             <Terminal size={14} color="#38bdf8" />
             <strong style={{ letterSpacing: '0.5px' }}>AGENT REASONING & TELEMETRY STREAM</strong>
           </div>
-          <span style={{ fontSize: '10px', color: '#64748b' }}>
+          <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>
             Engine: Vasool Multi-Agent Kernel • Latency: ~140ms
           </span>
         </div>
@@ -332,20 +332,20 @@ export default function AutonomousPipelineTelemetry({
         }}>
           {telemetryLogs.map((log, idx) => (
             <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', lineHeight: 1.4 }}>
-              <span style={{ color: '#64748b', whiteSpace: 'nowrap' }}>[{log.time}]</span>
+              <span style={{ color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>[{log.time}]</span>
               <span style={{
-                color: log.level === 'SUCCESS' ? '#22c55e' : log.level === 'WARN' ? '#f59e0b' : '#38bdf8',
+                color: log.level === 'SUCCESS' ? 'var(--accent-success)' : log.level === 'WARN' ? 'var(--accent-amber)' : 'var(--accent-info)',
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
               }}>
                 [{log.agent}]
               </span>
-              <span style={{ color: log.level === 'WARN' ? '#fde68a' : '#e2e8f0' }}>{log.text}</span>
+              <span style={{ color: log.level === 'WARN' ? '#fde68a' : 'var(--text-main)' }}>{log.text}</span>
             </div>
           ))}
           {isRunning && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8' }}>
-              <span className="step-dot current" style={{ width: '6px', height: '6px', background: '#38bdf8', borderRadius: '50%' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-info)' }}>
+              <span className="step-dot current" style={{ width: '6px', height: '6px', background: 'var(--accent-info)', borderRadius: '50%' }} />
               <span>Agent processing node...</span>
             </div>
           )}

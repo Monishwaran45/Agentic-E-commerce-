@@ -12,7 +12,7 @@ from typing import Dict, Any, Optional, List, TypedDict
 from langgraph.graph import StateGraph, START, END
 
 try:
-    from backend.recovery import (
+    from .recovery import (
         ledger,
         create_recovery_order,
         verify_payment,
@@ -23,7 +23,7 @@ try:
         CreateRecoveryOrderRequest,
         PaymentVerificationRequest,
     )
-    from backend.gnani_service import gnani_service
+    from .gnani_service import gnani_service
 except ImportError:
     try:
         from app.recovery import (

@@ -1,9 +1,21 @@
-import catalogData from '../data/catalog.json';
+import { catalogData, loadCatalog } from './catalogStore';
 
 // Local development uses Vite's /api proxy. Production uses the Render
 // service unless Vercel supplies a different VITE_API_BASE_URL at build time.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
   || (import.meta.env.DEV ? '/api' : 'https://razorpay-checkout-agent.onrender.com/api');
+// fetch() with a hard timeout so a hung backend never leaves the UI stuck in
+// "thinking"/"processing". Rejects with an AbortError on timeout.
+async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const SPEND_CAP = 10000; // Hard spend cap ceiling in INR
 
 let _currentRole = (typeof localStorage !== 'undefined' ? localStorage.getItem('user_role_pref') : null) || 'admin';
@@ -95,7 +107,7 @@ export async function getCatalog() {
   } catch (err) {
     console.warn('Catalog fetch is temporarily unavailable:', err.message);
   }
-  return catalogData;
+  return loadCatalog();
 }
 
 function saveLocalMessage(sessionId, role, content, products = [], comparison = []) {
@@ -149,12 +161,15 @@ function chatErrorResponse() {
   };
 }
 
-export async function sendChatMessage(userPrompt, conversationState) {
-  const sessionId = conversationState.sessionId || 'session_default';
-  saveLocalMessage(sessionId, 'user', userPrompt);
+// Accepts the session id as a string (current caller) or as { sessionId }.
+export async function sendChatMessage(userPrompt, session, consentGiven = false) {
+  // Only keep a local copy of the conversation if the shopper agreed to it.
+  const save = consentGiven ? saveLocalMessage : () => {};
+  const sessionId = (typeof session === 'string' ? session : session?.sessionId) || 'session_default';
+  save(sessionId, 'user', userPrompt);
 
   try {
-    const res = await fetch(`${API_BASE_URL}/chat`, {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -162,7 +177,7 @@ export async function sendChatMessage(userPrompt, conversationState) {
         session_id: sessionId,
         spend_cap: SPEND_CAP,
       }),
-    });
+    }, 45000);
     if (res.ok) {
       try {
         const data = await res.json();
@@ -170,7 +185,7 @@ export async function sendChatMessage(userPrompt, conversationState) {
           return chatErrorResponse();
         }
         if (data.reply) {
-          saveLocalMessage(sessionId, 'assistant', data.reply, data.products || [], data.comparison || []);
+          save(sessionId, 'assistant', data.reply, data.products || [], data.comparison || []);
         }
         return { success: true, mode: 'backend', data: { ...data, products: data.products || [], comparison: data.comparison || [] } };
       } catch (err) {
@@ -179,16 +194,18 @@ export async function sendChatMessage(userPrompt, conversationState) {
       }
     }
     console.warn(`Backend chat API returned HTTP ${res.status}; using local catalog search.`);
+    await loadCatalog();
     const fallbackRes = localCatalogSearchReply(userPrompt);
     if (fallbackRes?.data) {
-      saveLocalMessage(sessionId, 'assistant', fallbackRes.data.reply, fallbackRes.data.products || [], fallbackRes.data.comparison || []);
+      save(sessionId, 'assistant', fallbackRes.data.reply, fallbackRes.data.products || [], fallbackRes.data.comparison || []);
     }
     return fallbackRes;
   } catch (err) {
     console.warn('Backend chat API unavailable; using local catalog search:', err.message);
+    await loadCatalog();
     const fallbackRes = localCatalogSearchReply(userPrompt);
     if (fallbackRes?.data) {
-      saveLocalMessage(sessionId, 'assistant', fallbackRes.data.reply, fallbackRes.data.products || [], fallbackRes.data.comparison || []);
+      save(sessionId, 'assistant', fallbackRes.data.reply, fallbackRes.data.products || [], fallbackRes.data.comparison || []);
     }
     return fallbackRes;
   }
@@ -222,6 +239,7 @@ export async function createOrderOnServer(orderPayload) {
       throw err;
     }
     console.warn('Server order creation unavailable. Using local order simulation:', err.message);
+    await loadCatalog();
     return createRazorpayOrderLocally(orderPayload);
   }
 }
@@ -237,11 +255,12 @@ export async function verifyPaymentOnServer(verifyPayload) {
       const data = await res.json();
       return data;
     }
-    const errData = await res.json();
-    throw new Error(errData.detail || 'Payment verification failed.');
+    const errData = await res.json().catch(() => ({}));
+    // The server rejected the payment: never report it as paid.
+    return { success: false, status: 'PAYMENT_FAILED', error: errData.detail || 'Payment verification failed.' };
   } catch (err) {
-    console.warn('Server payment verification fallback:', err.message);
-    return { success: true, status: 'PAID', order_id: verifyPayload.order_id };
+    // Network failure: the caller decides (only offline demo orders may proceed).
+    return { success: false, offline: true, error: err.message || 'Payment service unreachable.' };
   }
 }
 
@@ -266,6 +285,7 @@ export async function verifyStock(sku, quantity = 1, sessionId = 'session_defaul
     };
   } catch {
     // Fallback: check local catalog
+    await loadCatalog();
     const item = catalogData.find((i) => i.sku === sku);
     if (!item) {
       return { type: 'stock_verified', verified: false, sku, message: 'Product not found.' };
@@ -300,6 +320,20 @@ export async function sendChatConsent(sessionId, consent) {
     console.warn('Error sending consent choice:', err.message);
   }
   return { success: true, consent_given: consent };
+}
+
+// Reward signal for the advisor's ranking learner. Fire-and-forget: feedback
+// must never block or break shopping, so failures are swallowed.
+export async function sendRecommendationFeedback({ sessionId, signal, sku = null, recId = null }) {
+  try {
+    await fetchWithTimeout(`${API_BASE_URL}/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, signal, sku, rec_id: recId }),
+    }, 5000);
+  } catch {
+    // ignore: learning is best-effort
+  }
 }
 
 export async function getChatHistory(sessionId) {
@@ -349,7 +383,15 @@ export async function deleteChatHistory(sessionId) {
 export async function getChatSessions() {
   let backendSessions = [];
   try {
-    const res = await fetch(`${API_BASE_URL}/chat-sessions`, { method: 'GET' });
+    // A session id is the key to its history: only ask for sessions this browser owns.
+    let knownIds = [];
+    try {
+      knownIds = JSON.parse(localStorage.getItem('local_chat_sessions') || '[]').map((s) => s.session_id).filter(Boolean);
+    } catch { /* storage unavailable */ }
+    const current = localStorage.getItem('active_session_id');
+    if (current) knownIds.push(current);
+    const ids = [...new Set(knownIds)].slice(0, 100).join(',');
+    const res = await fetch(`${API_BASE_URL}/chat-sessions?ids=${encodeURIComponent(ids)}`, { method: 'GET' });
     if (res.ok) {
       const data = await res.json();
       backendSessions = data.sessions || [];
@@ -416,6 +458,7 @@ function createRazorpayOrderLocally(payload) {
     order_id: orderId,
     razorpay_order_id: rzpOrderId,
     payment_mode: 'demo',
+    local: true,
     amount: totalAmount,
     currency: 'INR',
     product: item,
@@ -533,7 +576,7 @@ export async function sendVoiceTurn({
   voice = 'Shivani',
   model = 'timbre-v3.0',
 }) {
-  const res = await fetch(`${API_BASE_URL}/voice/turn`, {
+  const res = await fetchWithTimeout(`${API_BASE_URL}/voice/turn`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -550,7 +593,7 @@ export async function sendVoiceTurn({
       voice,
       model,
     }),
-  });
+  }, 35000);
   if (!res.ok) {
     throw new Error(`Voice turn request failed with status ${res.status}`);
   }
@@ -558,14 +601,14 @@ export async function sendVoiceTurn({
 }
 
 export async function synthesizeSpeech(text, voice = 'Shivani', language = 'en-IN', model = 'timbre-v3.0') {
-  const res = await fetch(`${API_BASE_URL}/voice/synthesize`, {
+  const res = await fetchWithTimeout(`${API_BASE_URL}/voice/synthesize`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     },
     body: JSON.stringify({ text, voice, language, model }),
-  });
+  }, 20000);
   if (!res.ok) {
     throw new Error(`Speech synthesis failed with status ${res.status}`);
   }

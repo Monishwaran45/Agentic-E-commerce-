@@ -79,13 +79,13 @@ export default function OmnichannelPhoneSimulator() {
 
   return (
     <div style={{
-      background: '#0d1527',
-      border: '1px solid #1e293b',
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-subtle)',
       borderRadius: '16px',
       padding: '24px',
-      color: '#f8fafc',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+      color: 'var(--text-main)',
+      fontFamily: 'inherit',
+      boxShadow: 'var(--shadow-sm)',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -94,7 +94,7 @@ export default function OmnichannelPhoneSimulator() {
       <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Smartphone size={18} color="#22c55e" />
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f1f5f9' }}>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
             Omnichannel Autonomous Recovery Simulator
           </h3>
         </div>
@@ -104,8 +104,8 @@ export default function OmnichannelPhoneSimulator() {
           <button
             onClick={() => setActiveChannel('whatsapp')}
             style={{
-              background: activeChannel === 'whatsapp' ? '#22c55e' : '#1e293b',
-              color: activeChannel === 'whatsapp' ? '#000000' : '#cbd5e1',
+              background: activeChannel === 'whatsapp' ? 'var(--accent-success)' : 'var(--border-subtle)',
+              color: activeChannel === 'whatsapp' ? '#ffffff' : 'var(--text-muted)',
               border: 'none',
               padding: '6px 12px',
               borderRadius: '6px',
@@ -119,8 +119,8 @@ export default function OmnichannelPhoneSimulator() {
           <button
             onClick={() => setActiveChannel('sms')}
             style={{
-              background: activeChannel === 'sms' ? '#38bdf8' : '#1e293b',
-              color: activeChannel === 'sms' ? '#000000' : '#cbd5e1',
+              background: activeChannel === 'sms' ? 'var(--accent-info)' : 'var(--border-subtle)',
+              color: activeChannel === 'sms' ? '#ffffff' : 'var(--text-muted)',
               border: 'none',
               padding: '6px 12px',
               borderRadius: '6px',
@@ -135,9 +135,9 @@ export default function OmnichannelPhoneSimulator() {
             onClick={handleSimulateVoiceCall}
             disabled={isCalling}
             style={{
-              background: isCalling ? '#ef4444' : '#1e293b',
-              color: isCalling ? '#ffffff' : '#f59e0b',
-              border: '1px solid rgba(245, 158, 11, 0.3)',
+              background: isCalling ? 'var(--accent-blocked)' : 'var(--border-subtle)',
+              color: isCalling ? '#ffffff' : 'var(--accent-amber)',
+              border: '1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent)',
               padding: '6px 12px',
               borderRadius: '6px',
               fontSize: '11px',
@@ -157,11 +157,11 @@ export default function OmnichannelPhoneSimulator() {
       {/* Realistic Mobile Device Mockup Frame */}
       <div style={{
         width: '340px',
-        background: '#070b14',
-        border: '3px solid #334155',
+        background: 'var(--bg-subtle)',
+        border: '3px solid var(--border-strong)',
         borderRadius: '32px',
         overflow: 'hidden',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.8)',
+        boxShadow: 'var(--shadow-sm)',
         display: 'flex',
         flexDirection: 'column',
         height: '490px',
@@ -169,18 +169,18 @@ export default function OmnichannelPhoneSimulator() {
         {/* Phone Notch & Speaker */}
         <div style={{
           height: '24px',
-          background: '#0a0f1d',
+          background: 'var(--bg-subtle)',
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          borderBottom: '1px solid #1e293b',
+          borderBottom: '1px solid var(--border-subtle)',
         }}>
-          <div style={{ width: '48px', height: '4px', background: '#334155', borderRadius: '2px' }} />
+          <div style={{ width: '48px', height: '4px', background: 'var(--border-strong)', borderRadius: '2px' }} />
         </div>
 
         {/* WhatsApp / SMS Header */}
         <div style={{
-          background: activeChannel === 'whatsapp' ? '#075e54' : '#1e293b',
+          background: activeChannel === 'whatsapp' ? '#075e54' : 'var(--border-subtle)',
           padding: '10px 14px',
           display: 'flex',
           alignItems: 'center',
@@ -213,7 +213,7 @@ export default function OmnichannelPhoneSimulator() {
           flex: 1,
           padding: '12px',
           overflowY: 'auto',
-          background: activeChannel === 'whatsapp' ? '#0b141a' : '#070b14',
+          background: activeChannel === 'whatsapp' ? '#0b141a' : 'var(--bg-subtle)',
           display: 'flex',
           flexDirection: 'column',
           gap: '10px',
@@ -229,16 +229,16 @@ export default function OmnichannelPhoneSimulator() {
                   background: isAgent
                     ? activeChannel === 'whatsapp'
                       ? '#202c33'
-                      : '#1e293b'
+                      : 'var(--border-subtle)'
                     : activeChannel === 'whatsapp'
                     ? '#005c4b'
-                    : '#0284c7',
+                    : 'var(--accent-info)',
                   color: '#ffffff',
                   padding: '8px 10px',
                   borderRadius: '10px',
                   fontSize: '11px',
                   lineHeight: 1.4,
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                  boxShadow: 'var(--shadow-sm)',
                 }}
               >
                 <div>{m.text}</div>
@@ -249,7 +249,7 @@ export default function OmnichannelPhoneSimulator() {
                     padding: '8px',
                     background: 'rgba(0,0,0,0.3)',
                     borderRadius: '6px',
-                    border: '1px solid rgba(34, 197, 94, 0.4)',
+                    border: '1px solid color-mix(in srgb, var(--accent-success) 40%, transparent)',
                   }}>
                     <div style={{ fontSize: '10px', color: '#86efac', fontWeight: 700 }}>
                       Razorpay Settlement: {m.amount}
@@ -262,8 +262,8 @@ export default function OmnichannelPhoneSimulator() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
-                        background: '#22c55e',
-                        color: '#000000',
+                        background: 'var(--accent-success)',
+                        color: '#ffffff',
                         fontSize: '10px',
                         fontWeight: 700,
                         padding: '4px 8px',
@@ -301,7 +301,7 @@ export default function OmnichannelPhoneSimulator() {
           background: '#111b21',
           display: 'flex',
           gap: '6px',
-          borderTop: '1px solid #1e293b',
+          borderTop: '1px solid var(--border-subtle)',
         }}>
           <input
             type="text"
@@ -325,9 +325,9 @@ export default function OmnichannelPhoneSimulator() {
               width: '30px',
               height: '30px',
               borderRadius: '50%',
-              background: '#22c55e',
+              background: 'var(--accent-success)',
               border: 'none',
-              color: '#000000',
+              color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

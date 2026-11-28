@@ -67,3 +67,14 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 
+
+# Runtime dispute state (seed lives in backend/app/local_disputes.json)
+*local_disputes.runtime.json
+
+# Advisor learning state (per deployment, not source)
+ranking_model.json
+feedback_log.jsonl
+
+# SQLite runtime files
+*.db-shm
+*.db-wal

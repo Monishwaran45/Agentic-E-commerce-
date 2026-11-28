@@ -1,3 +1,4 @@
+import { productImage } from '../utils/productImage';
 import React from 'react';
 import { Scale, X, ShoppingBag, CheckCircle2, AlertCircle, Sparkles, Trophy } from 'lucide-react';
 
@@ -95,7 +96,7 @@ export default function ComparisonMatrixModal({ items = [], onClose, onSelectPro
                       )}
                       <div style={{ width: '90px', height: '90px', margin: '0 auto 8px auto', borderRadius: '10px', overflow: 'hidden', background: 'var(--bg-subtle)' }}>
                         <img
-                          src={item.image || DEFAULT_FALLBACK_IMAGE}
+                          src={productImage(item)}
                           alt={item.name}
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                           onError={(e) => {

@@ -18,11 +18,12 @@ Invariants enforced:
 import os
 import json
 import time
+import uuid
 import hmac
 import hashlib
 import secrets
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional, List, Set, Tuple
+from typing import Dict, Any, Literal, Optional, List, Set, Tuple
 
 import jwt
 from fastapi import APIRouter, Header, HTTPException, Request, Response, status
@@ -966,16 +967,17 @@ def verify_ledger_chain_endpoint():
     return report
 
 class HITLRequestPayload(BaseModel):
-    case_id: Optional[str] = None
-    action: str = "SPEND_CAP_ELEVATION"
-    requested_amount_minor: int = 1500000
-    currency: str = "INR"
-    customer_name: Optional[str] = "Customer"
-    reason: Optional[str] = "High-value catalog purchase elevation request"
+    # No silent defaults: an approval request must say what and how much.
+    case_id: Optional[str] = Field(default=None, max_length=64)
+    action: Literal["SPEND_CAP_ELEVATION", "CREATE_RECOVERY_PAY_LINK", "SETTLEMENT_DISCOUNT"]
+    requested_amount_minor: int = Field(gt=0, le=10_000_000)  # up to ₹1,00,000
+    currency: Literal["INR"] = "INR"
+    customer_name: str = Field(min_length=1, max_length=80)
+    reason: str = Field(min_length=3, max_length=300)
 
 @router.post("/api/recovery/hitl-request")
 def submit_hitl_request(payload: HITLRequestPayload):
-    req_id = f"apr_{int(time.time()) % 100000}"
+    req_id = f"apr_{uuid.uuid4().hex[:10]}"
     case_id = payload.case_id or f"RX-{int(time.time()) % 10000}"
     item = {
         "id": req_id,
@@ -989,11 +991,7 @@ def submit_hitl_request(payload: HITLRequestPayload):
         "status": "pending",
         "created_at": int(time.time())
     }
-    ledger.append_entry(
-        event_type="hitl_request_created",
-        ref_id=req_id,
-        payload=item
-    )
+    ledger.append("hitl_gate", "hitl_request_created", req_id, item)
     return {"success": True, "approval": item}
 
 

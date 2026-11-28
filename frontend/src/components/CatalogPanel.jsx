@@ -1,3 +1,4 @@
+import { productImage } from '../utils/productImage';
 import React, { useState, useMemo } from 'react';
 import {
   Library,
@@ -18,7 +19,7 @@ const PAGE_SIZE = 40;
 const DEFAULT_FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1560343776-97e7d202ff0e?w=800&auto=format&fit=crop&q=80';
 
 function FullCatalogCard({ item, onSelectProduct, onAskAgent }) {
-  const [imageSrc, setImageSrc] = useState(item.image || DEFAULT_FALLBACK_IMAGE);
+  const [imageSrc, setImageSrc] = useState(productImage(item));
   const isOutOfStock = item.stock === 0;
   const isLowStock = item.stock > 0 && item.stock <= 3;
 
@@ -92,7 +93,8 @@ function FullCatalogCard({ item, onSelectProduct, onAskAgent }) {
   );
 }
 
-export default function CatalogPanel({ open, onClose, products = [], onSelectProduct, onAskAgent }) {
+// `inline` renders it as a workspace tab (inside the app shell) instead of a full-screen overlay.
+export default function CatalogPanel({ open, onClose, products = [], onSelectProduct, onAskAgent, inline = false }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedPriceBracket, setSelectedPriceBracket] = useState('all');
@@ -186,7 +188,12 @@ export default function CatalogPanel({ open, onClose, products = [], onSelectPro
   }
 
   return (
-    <div className="full-catalog-modal open" role="dialog" aria-modal="true" aria-label="Product Catalog">
+    <div
+      className={`full-catalog-modal open${inline ? ' inline' : ''}`}
+      role={inline ? 'region' : 'dialog'}
+      aria-modal={inline ? undefined : 'true'}
+      aria-label="Product Catalog"
+    >
       {/* 1. Header Bar */}
       <header className="full-catalog-header">
         <div className="full-catalog-header-left">

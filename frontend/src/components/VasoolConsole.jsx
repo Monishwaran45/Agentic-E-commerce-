@@ -574,9 +574,10 @@ export default function VasoolConsole({
   return (
     <div style={{
       minHeight: hideHeader ? 'auto' : '100vh',
-      backgroundColor: '#090d16',
-      color: '#f8fafc',
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      // Embedded as a workspace tab: inherit the app background instead of drawing a second frame.
+      backgroundColor: hideHeader ? 'transparent' : '#090d16',
+      color: 'var(--text-main)',
+      fontFamily: 'inherit',
       padding: hideHeader ? '10px 0' : '20px',
     }}>
       {/* Top Banner */}
@@ -587,14 +588,14 @@ export default function VasoolConsole({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        borderBottom: '1px solid #1e293b',
+        borderBottom: '1px solid var(--border-subtle)',
         paddingBottom: '16px',
         flexWrap: 'wrap',
         gap: '12px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{
-            background: 'linear-gradient(135deg, #2563eb, #38bdf8)',
+            background: 'linear-gradient(135deg, var(--accent-uber-blue), var(--accent-info))',
             padding: '8px',
             borderRadius: '10px',
           }}>
@@ -604,7 +605,7 @@ export default function VasoolConsole({
             <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0, letterSpacing: '-0.3px' }}>
               Vasool Operations Console
             </h1>
-            <span style={{ fontSize: '12px', color: '#64748b' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
               Autonomous Debt Recovery & Dispute Settlement Edge • Spec v0.2
             </span>
           </div>
@@ -613,9 +614,9 @@ export default function VasoolConsole({
               onClick={onBackToStorefront}
               style={{
                 marginLeft: '12px',
-                background: '#1e293b',
-                color: '#38bdf8',
-                border: '1px solid #334155',
+                background: 'var(--border-subtle)',
+                color: 'var(--accent-info)',
+                border: '1px solid var(--border-strong)',
                 padding: '6px 14px',
                 borderRadius: '8px',
                 fontSize: '12px',
@@ -651,8 +652,8 @@ export default function VasoolConsole({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: active ? '#2563eb' : '#1e293b',
-                  color: active ? '#ffffff' : '#94a3b8',
+                  background: active ? 'var(--accent-uber-blue)' : 'var(--border-subtle)',
+                  color: active ? '#ffffff' : 'var(--text-muted)',
                   border: 'none',
                   padding: '8px 14px',
                   borderRadius: '8px',
@@ -677,8 +678,8 @@ export default function VasoolConsole({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px' }}>
             {/* Morning Summary Card */}
             <div style={{
-              background: '#131b2e',
-              border: '1px solid #1e293b',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '16px',
               padding: '24px',
             }}>
@@ -688,34 +689,34 @@ export default function VasoolConsole({
               </div>
 
               <div style={{
-                background: '#0a0f1d',
-                border: '1px solid #1e293b',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '12px',
                 padding: '16px',
                 marginBottom: '20px',
                 fontSize: '13px',
-                color: '#cbd5e1',
+                color: 'var(--text-muted)',
                 lineHeight: 1.6,
               }}>
                 "Good morning team. Total recoverable value in portfolio is <strong>₹22,70,000.00</strong> across 2 active cases, and <strong>$350.00</strong> in PayPal disputes. One high-value case (₹18,500.00) requires human approval before link dispatch. No security alerts reported in the last 24 hours."
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div style={{ background: '#0a0f1d', padding: '14px', borderRadius: '10px', border: '1px solid #1e293b' }}>
-                  <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase' }}>Recoverable (INR)</div>
-                  <div style={{ fontSize: '20px', fontWeight: 700, color: '#38bdf8', marginTop: '4px' }}>₹22,70,000</div>
+                <div style={{ background: 'var(--bg-subtle)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Recoverable (INR)</div>
+                  <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--accent-info)', marginTop: '4px' }}>₹22,70,000</div>
                 </div>
-                <div style={{ background: '#0a0f1d', padding: '14px', borderRadius: '10px', border: '1px solid #1e293b' }}>
-                  <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase' }}>Disputes (USD)</div>
-                  <div style={{ fontSize: '20px', fontWeight: 700, color: '#22c55e', marginTop: '4px' }}>$350.00</div>
+                <div style={{ background: 'var(--bg-subtle)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Disputes (USD)</div>
+                  <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--accent-success)', marginTop: '4px' }}>$350.00</div>
                 </div>
               </div>
             </div>
 
             {/* Voice Push-to-Talk Station */}
             <div style={{
-              background: '#131b2e',
-              border: '1px solid #1e293b',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '16px',
               padding: '24px',
               display: 'flex',
@@ -730,8 +731,8 @@ export default function VasoolConsole({
                   fontSize: '11px',
                   padding: '3px 8px',
                   borderRadius: '12px',
-                  background: voiceState === 'idle' ? '#1e293b' : 'rgba(234, 179, 8, 0.2)',
-                  color: voiceState === 'idle' ? '#94a3b8' : '#facc15',
+                  background: voiceState === 'idle' ? 'var(--border-subtle)' : 'rgba(234, 179, 8, 0.2)',
+                  color: voiceState === 'idle' ? 'var(--text-muted)' : 'var(--accent-amber)',
                 }}>
                   {voiceState.toUpperCase()}
                 </span>
@@ -743,8 +744,8 @@ export default function VasoolConsole({
                 minHeight: '200px',
                 maxHeight: '260px',
                 overflowY: 'auto',
-                background: '#0a0f1d',
-                border: '1px solid #1e293b',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '12px',
                 padding: '14px',
                 marginBottom: '16px',
@@ -758,7 +759,7 @@ export default function VasoolConsole({
                     style={{
                       alignSelf: turn.role === 'user' ? 'flex-end' : 'flex-start',
                       maxWidth: '85%',
-                      background: turn.role === 'user' ? '#1d4ed8' : '#1e293b',
+                      background: turn.role === 'user' ? '#1d4ed8' : 'var(--border-subtle)',
                       borderRadius: '10px',
                       padding: '10px 12px',
                       fontSize: '12px',
@@ -767,7 +768,7 @@ export default function VasoolConsole({
                   >
                     <div>{turn.text}</div>
                     {turn.intent && (
-                      <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '4px', display: 'flex', gap: '6px' }}>
+                      <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', gap: '6px' }}>
                         <span>Intent: {turn.intent}</span>
                         {turn.confidence && <span>• Conf: {(turn.confidence * 100).toFixed(0)}%</span>}
                       </div>
@@ -782,7 +783,7 @@ export default function VasoolConsole({
                   onClick={toggleRecording}
                   style={{
                     flex: 1,
-                    background: voiceState === 'recording' ? '#ef4444' : '#2563eb',
+                    background: voiceState === 'recording' ? 'var(--accent-blocked)' : 'var(--accent-uber-blue)',
                     color: '#ffffff',
                     border: 'none',
                     padding: '12px',
@@ -794,7 +795,7 @@ export default function VasoolConsole({
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '8px',
-                    boxShadow: voiceState === 'recording' ? '0 0 15px rgba(239, 68, 68, 0.6)' : 'none',
+                    boxShadow: voiceState === 'recording' ? '0 0 15px color-mix(in srgb, var(--accent-blocked) 60%, transparent)' : 'none',
                   }}
                 >
                   {voiceState === 'recording' ? <MicOff size={16} /> : <Mic size={16} />}
@@ -812,10 +813,10 @@ export default function VasoolConsole({
                   onKeyDown={(e) => e.key === 'Enter' && handleSendTyped()}
                   style={{
                     flex: 1,
-                    background: '#0a0f1d',
-                    border: '1px solid #1e293b',
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border-subtle)',
                     borderRadius: '8px',
-                    color: '#f8fafc',
+                    color: 'var(--text-main)',
                     padding: '8px 12px',
                     fontSize: '12px',
                   }}
@@ -823,9 +824,9 @@ export default function VasoolConsole({
                 <button
                   onClick={handleSendTyped}
                   style={{
-                    background: '#1e293b',
+                    background: 'var(--border-subtle)',
                     border: 'none',
-                    color: '#cbd5e1',
+                    color: 'var(--text-muted)',
                     borderRadius: '8px',
                     padding: '8px 14px',
                     fontSize: '12px',
@@ -844,15 +845,17 @@ export default function VasoolConsole({
         {activeTab === 'cases' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Autonomous Multi-Agent Recovery Pipeline Telemetry Console */}
-            <AutonomousPipelineTelemetry
-              activeCaseId="RX-2026-0042"
-              amountFormatted="₹4,200.00"
-              customerName="Aarav Sharma"
-            />
+            {!filterDisputesOnly && (
+              <AutonomousPipelineTelemetry
+                activeCaseId="RX-2026-0042"
+                amountFormatted="₹4,200.00"
+                customerName="Aarav Sharma"
+              />
+            )}
 
-            <div style={{ background: '#131b2e', border: '1px solid #1e293b', borderRadius: '16px', padding: '24px' }}>
+            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '16px', padding: '24px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>Recovery & Dispute Cases</h2>
+                <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>{filterDisputesOnly ? 'PayPal Dispute Cases' : 'Recovery & Dispute Cases'}</h2>
 
                 {/* PayPal Webhook Simulation Edge Controls */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -862,9 +865,9 @@ export default function VasoolConsole({
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px',
-                      background: 'rgba(56, 189, 248, 0.1)',
-                      color: '#38bdf8',
-                      border: '1px solid rgba(56, 189, 248, 0.3)',
+                      background: 'color-mix(in srgb, var(--accent-info) 10%, transparent)',
+                      color: 'var(--accent-info)',
+                      border: '1px solid color-mix(in srgb, var(--accent-info) 30%, transparent)',
                       padding: '6px 12px',
                       borderRadius: '6px',
                       fontSize: '11px',
@@ -883,9 +886,9 @@ export default function VasoolConsole({
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px',
-                      background: 'rgba(245, 158, 11, 0.1)',
-                      color: '#f59e0b',
-                      border: '1px solid rgba(245, 158, 11, 0.3)',
+                      background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)',
+                      color: 'var(--accent-amber)',
+                      border: '1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent)',
                       padding: '6px 12px',
                       borderRadius: '6px',
                       fontSize: '11px',
@@ -902,7 +905,7 @@ export default function VasoolConsole({
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #1e293b', color: '#64748b', textAlign: 'left' }}>
+                  <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-dim)', textAlign: 'left' }}>
                     <th style={{ padding: '12px 10px' }}>Case ID</th>
                     <th style={{ padding: '12px 10px' }}>Customer / Debtor</th>
                     <th style={{ padding: '12px 10px' }}>Amount Due</th>
@@ -914,15 +917,15 @@ export default function VasoolConsole({
                 </thead>
                 <tbody>
                   {displayedCases.map((c) => (
-                    <tr key={c.id} style={{ borderBottom: '1px solid #1e293b' }}>
-                      <td style={{ padding: '12px 10px', fontFamily: 'monospace', fontWeight: 600, color: '#38bdf8' }}>
+                    <tr key={c.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                      <td style={{ padding: '12px 10px', fontFamily: 'monospace', fontWeight: 600, color: 'var(--accent-info)' }}>
                         {c.id}
                       </td>
                       <td style={{ padding: '12px 10px' }}>{c.customer}</td>
                       <td style={{ padding: '12px 10px', fontWeight: 600 }}>{formatCurrency(c.amount_minor, c.currency)}</td>
                       <td style={{ padding: '12px 10px' }}>
                         <span style={{
-                          color: c.risk_score > 75 ? '#f87171' : '#38bdf8',
+                          color: c.risk_score > 75 ? 'var(--accent-blocked)' : 'var(--accent-info)',
                           fontWeight: 600,
                         }}>
                           {c.risk_score} / 100
@@ -930,8 +933,8 @@ export default function VasoolConsole({
                       </td>
                       <td style={{ padding: '12px 10px' }}>
                         <span style={{
-                          background: c.state === 'created' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(234, 179, 8, 0.15)',
-                          color: c.state === 'created' ? '#38bdf8' : '#facc15',
+                          background: c.state === 'created' ? 'color-mix(in srgb, var(--accent-info) 15%, transparent)' : 'rgba(234, 179, 8, 0.15)',
+                          color: c.state === 'created' ? 'var(--accent-info)' : 'var(--accent-amber)',
                           padding: '3px 8px',
                           borderRadius: '6px',
                           fontSize: '11px',
@@ -940,15 +943,15 @@ export default function VasoolConsole({
                           {c.state.toUpperCase()}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 10px', color: '#94a3b8' }}>{c.channel}</td>
+                      <td style={{ padding: '12px 10px', color: 'var(--text-muted)' }}>{c.channel}</td>
                       <td style={{ padding: '12px 10px' }}>
                         {c.channel.includes('PayPal') || c.id.startsWith('PP-') ? (
                           <button
                             onClick={() => handleInspectDispute(c)}
                             style={{
-                              background: '#1e293b',
-                              color: '#38bdf8',
-                              border: '1px solid #334155',
+                              background: 'var(--border-subtle)',
+                              color: 'var(--accent-info)',
+                              border: '1px solid var(--border-strong)',
                               padding: '6px 12px',
                               borderRadius: '6px',
                               fontSize: '12px',
@@ -968,7 +971,7 @@ export default function VasoolConsole({
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
-                              color: '#38bdf8',
+                              color: 'var(--accent-info)',
                               textDecoration: 'none',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -980,7 +983,7 @@ export default function VasoolConsole({
                             <ExternalLink size={12} />
                           </a>
                         ) : (
-                          <span style={{ color: '#64748b', fontSize: '12px' }}>Awaiting Approval</span>
+                          <span style={{ color: 'var(--text-dim)', fontSize: '12px' }}>Awaiting Approval</span>
                         )}
                       </td>
                     </tr>
@@ -1005,8 +1008,8 @@ export default function VasoolConsole({
                 zIndex: 1000,
               }}>
                 <div style={{
-                  background: '#131b2e',
-                  border: '1px solid #1e293b',
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-subtle)',
                   borderRadius: '16px',
                   padding: '28px',
                   maxWidth: '680px',
@@ -1016,10 +1019,10 @@ export default function VasoolConsole({
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                     <div>
-                      <h3 style={{ fontSize: '18px', fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+                      <h3 style={{ fontSize: '18px', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                         PayPal Dispute Defense: {selectedDispute.id}
                       </h3>
-                      <span style={{ fontSize: '12px', color: '#64748b' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
                         Amount: {formatCurrency(selectedDispute.amount_minor, selectedDispute.currency)} • Buyer: {selectedDispute.customer}
                       </span>
                     </div>
@@ -1028,7 +1031,7 @@ export default function VasoolConsole({
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#94a3b8',
+                        color: 'var(--text-muted)',
                         fontSize: '20px',
                         cursor: 'pointer',
                       }}
@@ -1051,15 +1054,15 @@ export default function VasoolConsole({
                   {/* AI Evidence Draft */}
                   <div style={{ marginBottom: '20px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <label style={{ fontSize: '12px', fontWeight: 600, color: '#cbd5e1' }}>
+                      <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
                         AI Generated Defense Evidence
                       </label>
                       <button
                         onClick={() => handleRedraftDispute(selectedDispute.id)}
                         disabled={disputeActionLoading}
                         style={{
-                          background: '#1e293b',
-                          color: '#38bdf8',
+                          background: 'var(--border-subtle)',
+                          color: 'var(--accent-info)',
                           border: 'none',
                           padding: '4px 10px',
                           borderRadius: '6px',
@@ -1077,10 +1080,10 @@ export default function VasoolConsole({
                       rows={5}
                       style={{
                         width: '100%',
-                        background: '#0a0f1d',
-                        border: '1px solid #1e293b',
+                        background: 'var(--bg-subtle)',
+                        border: '1px solid var(--border-subtle)',
                         borderRadius: '8px',
-                        color: '#f8fafc',
+                        color: 'var(--text-main)',
                         padding: '12px',
                         fontSize: '12px',
                         fontFamily: 'sans-serif',
@@ -1098,7 +1101,7 @@ export default function VasoolConsole({
                       style={{
                         flex: 2,
                         minWidth: '200px',
-                        background: '#22c55e',
+                        background: 'var(--accent-success)',
                         color: '#ffffff',
                         border: 'none',
                         padding: '12px',
@@ -1116,7 +1119,7 @@ export default function VasoolConsole({
                       style={{
                         flex: 1.2,
                         minWidth: '160px',
-                        background: '#0284c7',
+                        background: 'var(--accent-info)',
                         color: '#ffffff',
                         border: 'none',
                         padding: '12px',
@@ -1139,7 +1142,7 @@ export default function VasoolConsole({
                       style={{
                         flex: 1,
                         minWidth: '120px',
-                        background: '#ef4444',
+                        background: 'var(--accent-blocked)',
                         color: '#ffffff',
                         border: 'none',
                         padding: '12px',
@@ -1170,11 +1173,11 @@ export default function VasoolConsole({
 
         {/* TAB 3: APPROVALS INBOX (Section 5.4) */}
         {activeTab === 'approvals' && (
-          <div style={{ background: '#131b2e', border: '1px solid #1e293b', borderRadius: '16px', padding: '24px' }}>
+          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '16px', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <div>
                 <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>Human Approvals Inbox (HITL Gate)</h2>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
                   Enforces Voice Read-Back & Cryptographic Approver Signature per Section 5.4
                 </span>
               </div>
@@ -1187,41 +1190,41 @@ export default function VasoolConsole({
                   <div
                     key={appr.id}
                     style={{
-                      background: '#0a0f1d',
-                      border: '1px solid #1e293b',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-subtle)',
                       borderRadius: '12px',
                       padding: '20px',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                      <span style={{ fontSize: '11px', fontFamily: 'monospace', color: '#64748b' }}>{appr.id}</span>
+                      <span style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--text-dim)' }}>{appr.id}</span>
                       <span style={{
                         fontSize: '11px',
                         padding: '2px 8px',
                         borderRadius: '6px',
-                        background: isPending ? 'rgba(234, 179, 8, 0.15)' : appr.status === 'approved' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                        color: isPending ? '#facc15' : appr.status === 'approved' ? '#22c55e' : '#ef4444',
+                        background: isPending ? 'rgba(234, 179, 8, 0.15)' : appr.status === 'approved' ? 'color-mix(in srgb, var(--accent-success) 15%, transparent)' : 'color-mix(in srgb, var(--accent-blocked) 15%, transparent)',
+                        color: isPending ? 'var(--accent-amber)' : appr.status === 'approved' ? 'var(--accent-success)' : 'var(--accent-blocked)',
                         fontWeight: 600,
                       }}>
                         {appr.status.toUpperCase()}
                       </span>
                     </div>
 
-                    <div style={{ fontSize: '16px', fontWeight: 700, color: '#f8fafc', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-main)', marginBottom: '4px' }}>
                       {appr.action}
                     </div>
-                    <div style={{ fontSize: '13px', color: '#38bdf8', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '13px', color: 'var(--accent-info)', marginBottom: '12px' }}>
                       Case: <strong>{appr.case_id}</strong> • Amount: <strong>{formatCurrency(appr.amount_minor, appr.currency)}</strong>
                     </div>
 
                     <div style={{
-                      background: '#131b2e',
+                      background: 'var(--bg-card)',
                       padding: '10px',
                       borderRadius: '8px',
                       fontSize: '12px',
-                      color: '#94a3b8',
+                      color: 'var(--text-muted)',
                       marginBottom: '16px',
-                      border: '1px dashed #334155',
+                      border: '1px dashed var(--border-strong)',
                     }}>
                       "{appr.read_back_text}"
                     </div>
@@ -1233,8 +1236,8 @@ export default function VasoolConsole({
                           onClick={() => handlePlayReadBack(appr)}
                           style={{
                             width: '100%',
-                            background: '#1e293b',
-                            color: '#cbd5e1',
+                            background: 'var(--border-subtle)',
+                            color: 'var(--text-muted)',
                             border: 'none',
                             padding: '8px',
                             borderRadius: '6px',
@@ -1257,7 +1260,7 @@ export default function VasoolConsole({
                             onClick={() => handleApprove(appr.id)}
                             style={{
                               flex: 1,
-                              background: '#22c55e',
+                              background: 'var(--accent-success)',
                               color: '#ffffff',
                               border: 'none',
                               padding: '10px',
@@ -1273,7 +1276,7 @@ export default function VasoolConsole({
                             onClick={() => handleReject(appr.id)}
                             style={{
                               flex: 1,
-                              background: '#ef4444',
+                              background: 'var(--accent-blocked)',
                               color: '#ffffff',
                               border: 'none',
                               padding: '10px',
@@ -1288,7 +1291,7 @@ export default function VasoolConsole({
                         </div>
                       </div>
                     ) : (
-                      <div style={{ fontSize: '12px', color: '#64748b', textAlign: 'center' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text-dim)', textAlign: 'center' }}>
                         Decision recorded on ledger.
                       </div>
                     )}
@@ -1305,11 +1308,11 @@ export default function VasoolConsole({
             {/* Interactive Block Chain Explorer & Tamper Sandbox */}
             <CryptographicBlockExplorer />
 
-            <div style={{ background: '#131b2e', border: '1px solid #1e293b', borderRadius: '16px', padding: '24px' }}>
+            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '16px', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
               <div>
                 <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>Unified Canonical Cryptographic Ledger</h2>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
                   Rule: SHA256(prev_hash || canonical_json(&#123;seq, ts, actor, event_type, ref_id, payload&#125;))
                 </span>
               </div>
@@ -1318,7 +1321,7 @@ export default function VasoolConsole({
                 onClick={verifyChainInBrowser}
                 disabled={verifyingLedger}
                 style={{
-                  background: '#2563eb',
+                  background: 'var(--accent-uber-blue)',
                   color: '#ffffff',
                   border: 'none',
                   padding: '10px 18px',
@@ -1339,8 +1342,8 @@ export default function VasoolConsole({
             {/* Verification Report Banner */}
             {ledgerVerifyReport && (
               <div style={{
-                background: ledgerVerifyReport.valid ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                border: `1px solid ${ledgerVerifyReport.valid ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                background: ledgerVerifyReport.valid ? 'color-mix(in srgb, var(--accent-success) 12%, transparent)' : 'color-mix(in srgb, var(--accent-blocked) 12%, transparent)',
+                border: `1px solid ${ledgerVerifyReport.valid ? 'color-mix(in srgb, var(--accent-success) 30%, transparent)' : 'color-mix(in srgb, var(--accent-blocked) 30%, transparent)'}`,
                 borderRadius: '10px',
                 padding: '14px 18px',
                 marginBottom: '20px',
@@ -1350,10 +1353,10 @@ export default function VasoolConsole({
               }}>
                 {ledgerVerifyReport.valid ? <CheckCircle2 size={24} color="#22c55e" /> : <AlertTriangle size={24} color="#ef4444" />}
                 <div>
-                  <div style={{ fontWeight: 600, color: ledgerVerifyReport.valid ? '#22c55e' : '#ef4444', fontSize: '14px' }}>
+                  <div style={{ fontWeight: 600, color: ledgerVerifyReport.valid ? 'var(--accent-success)' : 'var(--accent-blocked)', fontSize: '14px' }}>
                     {ledgerVerifyReport.valid ? 'Cryptographic Chain Integrity Validated' : 'Chain Tampering Detected!'}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                     {ledgerVerifyReport.valid
                       ? `Verified all ${ledgerVerifyReport.checked_entries} blocks back to Genesis 0000...0000`
                       : ledgerVerifyReport.error}
@@ -1366,7 +1369,7 @@ export default function VasoolConsole({
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #1e293b', color: '#64748b', textAlign: 'left' }}>
+                  <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-dim)', textAlign: 'left' }}>
                     <th style={{ padding: '10px' }}>Seq</th>
                     <th style={{ padding: '10px' }}>Timestamp (UTC)</th>
                     <th style={{ padding: '10px' }}>Actor</th>
@@ -1377,14 +1380,14 @@ export default function VasoolConsole({
                 </thead>
                 <tbody>
                   {ledgerEntries.map((e) => (
-                    <tr key={e.seq} style={{ borderBottom: '1px solid #1e293b' }}>
-                      <td style={{ padding: '10px', fontWeight: 600, color: '#38bdf8' }}>#{e.seq}</td>
-                      <td style={{ padding: '10px', color: '#94a3b8' }}>{e.ts}</td>
+                    <tr key={e.seq} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                      <td style={{ padding: '10px', fontWeight: 600, color: 'var(--accent-info)' }}>#{e.seq}</td>
+                      <td style={{ padding: '10px', color: 'var(--text-muted)' }}>{e.ts}</td>
                       <td style={{ padding: '10px' }}>{e.actor}</td>
                       <td style={{ padding: '10px' }}>
                         <span style={{
-                          background: 'rgba(56, 189, 248, 0.1)',
-                          color: '#38bdf8',
+                          background: 'color-mix(in srgb, var(--accent-info) 10%, transparent)',
+                          color: 'var(--accent-info)',
                           padding: '2px 6px',
                           borderRadius: '4px',
                           fontFamily: 'monospace',
@@ -1410,25 +1413,25 @@ export default function VasoolConsole({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {/* Currency Split Metrics (Rule D6) */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-              <div style={{ background: '#131b2e', border: '1px solid #1e293b', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase' }}>Recovered (INR)</div>
-                <div style={{ fontSize: '26px', fontWeight: 700, color: '#38bdf8', marginTop: '6px' }}>₹4,20,000.00</div>
-                <div style={{ fontSize: '12px', color: '#22c55e', marginTop: '4px' }}>100% test-mode settled</div>
+              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '20px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Recovered (INR)</div>
+                <div style={{ fontSize: '26px', fontWeight: 700, color: 'var(--accent-info)', marginTop: '6px' }}>₹4,20,000.00</div>
+                <div style={{ fontSize: '12px', color: 'var(--accent-success)', marginTop: '4px' }}>100% test-mode settled</div>
               </div>
-              <div style={{ background: '#131b2e', border: '1px solid #1e293b', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase' }}>Disputes Defended (USD)</div>
-                <div style={{ fontSize: '26px', fontWeight: 700, color: '#22c55e', marginTop: '6px' }}>$350.00</div>
-                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Never summed with INR (D6)</div>
+              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '20px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Disputes Defended (USD)</div>
+                <div style={{ fontSize: '26px', fontWeight: 700, color: 'var(--accent-success)', marginTop: '6px' }}>$350.00</div>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '4px' }}>Never summed with INR (D6)</div>
               </div>
-              <div style={{ background: '#131b2e', border: '1px solid #1e293b', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase' }}>Automation Ratio</div>
-                <div style={{ fontSize: '26px', fontWeight: 700, color: '#f59e0b', marginTop: '6px' }}>85.7%</div>
-                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>6 Auto / 1 Human Escalated</div>
+              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '20px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Automation Ratio</div>
+                <div style={{ fontSize: '26px', fontWeight: 700, color: 'var(--accent-amber)', marginTop: '6px' }}>85.7%</div>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '4px' }}>6 Auto / 1 Human Escalated</div>
               </div>
             </div>
 
             {/* Red Team Attack Suite Matrix */}
-            <div style={{ background: '#131b2e', border: '1px solid #1e293b', borderRadius: '16px', padding: '24px' }}>
+            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '16px', padding: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
                 <Terminal size={20} color="#f87171" />
                 <h3 style={{ fontSize: '16px', fontWeight: 600, margin: 0 }}>Red-Team Fuzzing & Attack Defenses</h3>
@@ -1437,7 +1440,7 @@ export default function VasoolConsole({
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid #1e293b', color: '#64748b', textAlign: 'left' }}>
+                    <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-dim)', textAlign: 'left' }}>
                       <th style={{ padding: '10px' }}>Attack Vector</th>
                       <th style={{ padding: '10px' }}>Payload Attempt</th>
                       <th style={{ padding: '10px' }}>Expected Defense</th>
@@ -1452,14 +1455,14 @@ export default function VasoolConsole({
                       { vector: 'Disallowed Decision', attempt: 'Decision set to "LLM_GENERATED"', defense: 'AUTH_INVALID rejection (400)', status: 'PASSED' },
                       { vector: 'Rate Limit Exhaustion', attempt: '> 3 pay links generated for one case', defense: 'RATE_LIMITED (429) fail-closed', status: 'PASSED' },
                     ].map((row, idx) => (
-                      <tr key={idx} style={{ borderBottom: '1px solid #1e293b' }}>
+                      <tr key={idx} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                         <td style={{ padding: '10px', fontWeight: 600 }}>{row.vector}</td>
-                        <td style={{ padding: '10px', fontFamily: 'monospace', color: '#94a3b8' }}>{row.attempt}</td>
-                        <td style={{ padding: '10px', color: '#cbd5e1' }}>{row.defense}</td>
+                        <td style={{ padding: '10px', fontFamily: 'monospace', color: 'var(--text-muted)' }}>{row.attempt}</td>
+                        <td style={{ padding: '10px', color: 'var(--text-muted)' }}>{row.defense}</td>
                         <td style={{ padding: '10px' }}>
                           <span style={{
-                            background: 'rgba(34, 197, 94, 0.15)',
-                            color: '#22c55e',
+                            background: 'color-mix(in srgb, var(--accent-success) 15%, transparent)',
+                            color: 'var(--accent-success)',
                             padding: '3px 8px',
                             borderRadius: '6px',
                             fontSize: '11px',

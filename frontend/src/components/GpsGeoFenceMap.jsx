@@ -14,19 +14,19 @@ export default function GpsGeoFenceMap({
 
   return (
     <div style={{
-      background: '#0a0f1d',
-      border: '1px solid #1e293b',
+      background: 'var(--bg-subtle)',
+      border: '1px solid var(--border-subtle)',
       borderRadius: '12px',
       overflow: 'hidden',
       position: 'relative',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+      fontFamily: 'inherit',
+      boxShadow: 'var(--shadow-sm)',
     }}>
       {/* Top Header Controls */}
       <div style={{
         padding: '10px 14px',
-        background: '#0d1527',
-        borderBottom: '1px solid #1e293b',
+        background: 'var(--bg-card)',
+        borderBottom: '1px solid var(--border-subtle)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -38,32 +38,32 @@ export default function GpsGeoFenceMap({
             width: '8px',
             height: '8px',
             borderRadius: '50%',
-            background: '#22c55e',
-            boxShadow: '0 0 8px #22c55e',
+            background: 'var(--accent-success)',
+            boxShadow: '0 0 8px var(--accent-success)',
           }} />
-          <span style={{ fontSize: '12px', fontWeight: 700, color: '#f1f5f9', letterSpacing: '0.5px' }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)', letterSpacing: '0.5px' }}>
             CARRIER GPS GEO-FENCE VERIFICATION
           </span>
           <span style={{
             fontSize: '10px',
             padding: '2px 6px',
             borderRadius: '4px',
-            background: 'rgba(34, 197, 94, 0.15)',
-            color: '#22c55e',
+            background: 'color-mix(in srgb, var(--accent-success) 15%, transparent)',
+            color: 'var(--accent-success)',
             fontWeight: 600,
-            border: '1px solid rgba(34, 197, 94, 0.3)',
+            border: '1px solid color-mix(in srgb, var(--accent-success) 30%, transparent)',
           }}>
             VERIFIED INSIDE ZONE
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div style={{ display: 'inline-flex', background: '#131e36', borderRadius: '6px', padding: '2px', border: '1px solid #1e293b' }}>
+          <div style={{ display: 'inline-flex', background: '#131e36', borderRadius: '6px', padding: '2px', border: '1px solid var(--border-subtle)' }}>
             <button
               onClick={() => setActiveLayer('radar')}
               style={{
-                background: activeLayer === 'radar' ? '#38bdf8' : 'transparent',
-                color: activeLayer === 'radar' ? '#000000' : '#94a3b8',
+                background: activeLayer === 'radar' ? 'var(--accent-info)' : 'transparent',
+                color: activeLayer === 'radar' ? '#ffffff' : 'var(--text-muted)',
                 border: 'none',
                 padding: '3px 8px',
                 borderRadius: '4px',
@@ -77,8 +77,8 @@ export default function GpsGeoFenceMap({
             <button
               onClick={() => setActiveLayer('satellite')}
               style={{
-                background: activeLayer === 'satellite' ? '#38bdf8' : 'transparent',
-                color: activeLayer === 'satellite' ? '#000000' : '#94a3b8',
+                background: activeLayer === 'satellite' ? 'var(--accent-info)' : 'transparent',
+                color: activeLayer === 'satellite' ? '#ffffff' : 'var(--text-muted)',
                 border: 'none',
                 padding: '3px 8px',
                 borderRadius: '4px',
@@ -93,14 +93,14 @@ export default function GpsGeoFenceMap({
 
           <button
             onClick={() => setZoomLevel((z) => Math.min(1.5, z + 0.2))}
-            style={{ background: '#1e293b', border: 'none', color: '#cbd5e1', padding: '4px', borderRadius: '4px', cursor: 'pointer' }}
+            style={{ background: 'var(--border-subtle)', border: 'none', color: 'var(--text-muted)', padding: '4px', borderRadius: '4px', cursor: 'pointer' }}
             title="Zoom In"
           >
             <ZoomIn size={14} />
           </button>
           <button
             onClick={() => setZoomLevel((z) => Math.max(0.8, z - 0.2))}
-            style={{ background: '#1e293b', border: 'none', color: '#cbd5e1', padding: '4px', borderRadius: '4px', cursor: 'pointer' }}
+            style={{ background: 'var(--border-subtle)', border: 'none', color: 'var(--text-muted)', padding: '4px', borderRadius: '4px', cursor: 'pointer' }}
             title="Zoom Out"
           >
             <ZoomOut size={14} />
@@ -136,7 +136,7 @@ export default function GpsGeoFenceMap({
           width: `${160 * zoomLevel}px`,
           height: `${160 * zoomLevel}px`,
           borderRadius: '50%',
-          border: '1px dashed rgba(56, 189, 248, 0.4)',
+          border: '1px dashed color-mix(in srgb, var(--accent-info) 40%, transparent)',
           pointerEvents: 'none',
         }} />
         <div style={{
@@ -144,7 +144,7 @@ export default function GpsGeoFenceMap({
           width: `${240 * zoomLevel}px`,
           height: `${240 * zoomLevel}px`,
           borderRadius: '50%',
-          border: '1px solid rgba(56, 189, 248, 0.2)',
+          border: '1px solid color-mix(in srgb, var(--accent-info) 20%, transparent)',
           pointerEvents: 'none',
         }} />
 
@@ -178,12 +178,12 @@ export default function GpsGeoFenceMap({
           width: `${110 * zoomLevel}px`,
           height: `${110 * zoomLevel}px`,
           borderRadius: '50%',
-          background: 'rgba(34, 197, 94, 0.15)',
-          border: '2px solid #22c55e',
+          background: 'color-mix(in srgb, var(--accent-success) 15%, transparent)',
+          border: '2px solid var(--accent-success)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 0 20px rgba(34, 197, 94, 0.3)',
+          boxShadow: '0 0 20px color-mix(in srgb, var(--accent-success) 30%, transparent)',
           transform: `scale(${zoomLevel})`,
         }}>
           <span style={{
@@ -191,7 +191,7 @@ export default function GpsGeoFenceMap({
             top: '-20px',
             fontSize: '9px',
             fontWeight: 700,
-            color: '#22c55e',
+            color: 'var(--accent-success)',
             background: 'rgba(6, 78, 59, 0.8)',
             padding: '1px 6px',
             borderRadius: '4px',
@@ -211,11 +211,11 @@ export default function GpsGeoFenceMap({
           zIndex: 10,
         }}>
           <div style={{
-            background: '#22c55e',
-            color: '#000000',
+            background: 'var(--accent-success)',
+            color: '#ffffff',
             padding: '6px',
             borderRadius: '50%',
-            boxShadow: '0 0 16px #22c55e',
+            boxShadow: '0 0 16px var(--accent-success)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -225,17 +225,17 @@ export default function GpsGeoFenceMap({
           <div style={{
             marginTop: '6px',
             background: 'rgba(15, 23, 42, 0.95)',
-            border: '1px solid #334155',
+            border: '1px solid var(--border-strong)',
             padding: '4px 8px',
             borderRadius: '6px',
             fontSize: '10px',
             fontWeight: 700,
-            color: '#f8fafc',
+            color: 'var(--text-main)',
             textAlign: 'center',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.6)',
+            boxShadow: 'var(--shadow-sm)',
           }}>
             <div>Drop-off Location: {gps.latitude.toFixed(4)}, {gps.longitude.toFixed(4)}</div>
-            <div style={{ color: '#94a3b8', fontSize: '9px' }}>Delivered to Front Door & Signed</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '9px' }}>Delivered to Front Door & Signed</div>
           </div>
         </div>
 
@@ -247,16 +247,16 @@ export default function GpsGeoFenceMap({
           background: 'rgba(15, 23, 42, 0.85)',
           padding: '6px 10px',
           borderRadius: '6px',
-          border: '1px solid #1e293b',
+          border: '1px solid var(--border-subtle)',
           fontSize: '10px',
-          color: '#94a3b8',
+          color: 'var(--text-muted)',
           display: 'flex',
           flexDirection: 'column',
           gap: '2px',
         }}>
-          <div><strong style={{ color: '#f1f5f9' }}>Lat/Lng:</strong> {gps.latitude.toFixed(6)}° N, {gps.longitude.toFixed(6)}° E</div>
-          <div><strong style={{ color: '#f1f5f9' }}>Carrier:</strong> {carrier} (AWB: {trackingNumber})</div>
-          <div><strong style={{ color: '#22c55e' }}>Status:</strong> Proof Uploaded & Signed</div>
+          <div><strong style={{ color: 'var(--text-main)' }}>Lat/Lng:</strong> {gps.latitude.toFixed(6)}° N, {gps.longitude.toFixed(6)}° E</div>
+          <div><strong style={{ color: 'var(--text-main)' }}>Carrier:</strong> {carrier} (AWB: {trackingNumber})</div>
+          <div><strong style={{ color: 'var(--accent-success)' }}>Status:</strong> Proof Uploaded & Signed</div>
         </div>
 
         <div style={{
@@ -266,21 +266,21 @@ export default function GpsGeoFenceMap({
           background: 'rgba(15, 23, 42, 0.85)',
           padding: '6px 10px',
           borderRadius: '6px',
-          border: '1px solid #1e293b',
+          border: '1px solid var(--border-subtle)',
           fontSize: '10px',
-          color: '#94a3b8',
+          color: 'var(--text-muted)',
           textAlign: 'right',
         }}>
-          <div><strong style={{ color: '#38bdf8' }}>Accuracy:</strong> ±2.1 meters</div>
-          <div><strong style={{ color: '#f1f5f9' }}>Timestamp:</strong> 2026-11-18 16:45 IST</div>
+          <div><strong style={{ color: 'var(--accent-info)' }}>Accuracy:</strong> ±2.1 meters</div>
+          <div><strong style={{ color: 'var(--text-main)' }}>Timestamp:</strong> 2026-11-18 16:45 IST</div>
         </div>
       </div>
 
       {/* Bottom Proof Strip with Recipient Digital Signature */}
       <div style={{
         padding: '10px 14px',
-        background: '#0d1527',
-        borderTop: '1px solid #1e293b',
+        background: 'var(--bg-card)',
+        borderTop: '1px solid var(--border-subtle)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -289,11 +289,11 @@ export default function GpsGeoFenceMap({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <User size={15} color="#38bdf8" />
-          <span style={{ fontSize: '11px', color: '#cbd5e1' }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             Recipient: <strong style={{ color: '#ffffff' }}>{buyerName}</strong>
           </span>
-          <span style={{ fontSize: '11px', color: '#64748b' }}>•</span>
-          <span style={{ fontSize: '11px', color: '#94a3b8' }}>{address}</span>
+          <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>•</span>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{address}</span>
         </div>
 
         {/* Digital Signature Canvas Preview */}
@@ -301,16 +301,16 @@ export default function GpsGeoFenceMap({
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          background: '#131b2e',
+          background: 'var(--bg-card)',
           padding: '4px 10px',
           borderRadius: '6px',
-          border: '1px solid #1e293b',
+          border: '1px solid var(--border-subtle)',
         }}>
-          <span style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>CARRIER SIGNATURE:</span>
+          <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600 }}>CARRIER SIGNATURE:</span>
           <span style={{
             fontFamily: 'Caveat, "Brush Script MT", cursive, sans-serif',
             fontSize: '15px',
-            color: '#38bdf8',
+            color: 'var(--accent-info)',
             fontWeight: 700,
             transform: 'rotate(-3deg)',
             display: 'inline-block',

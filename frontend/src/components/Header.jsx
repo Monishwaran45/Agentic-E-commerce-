@@ -16,10 +16,10 @@ import {
 } from 'lucide-react';
 
 const ROLES = [
-  { id: 'shopper', label: 'Customer / Shopper', badge: 'Shopper', icon: ShoppingBag, color: '#38bdf8', desc: 'Shop, voice search & checkout' },
-  { id: 'merchant', label: 'Merchant Operations', badge: 'Merchant', icon: Store, color: '#22c55e', desc: 'Inventory, guardrails & audit' },
-  { id: 'dispute_analyst', label: 'Dispute Analyst', badge: 'Disputes', icon: Scale, color: '#a855f7', desc: 'PayPal defense & carrier proofs' },
-  { id: 'admin', label: 'Vasool Recovery Admin', badge: 'Admin (Full)', icon: ShieldCheck, color: '#ef4444', desc: 'Autonomous recovery, voice ops & ledger' },
+  { id: 'shopper', label: 'Customer / Shopper', badge: 'Shopper', icon: ShoppingBag, color: 'var(--accent-info)', desc: 'Shop, voice search & checkout' },
+  { id: 'merchant', label: 'Merchant Operations', badge: 'Merchant', icon: Store, color: 'var(--accent-success)', desc: 'Inventory, guardrails & audit' },
+  { id: 'dispute_analyst', label: 'Dispute Analyst', badge: 'Disputes', icon: Scale, color: 'var(--accent-violet)', desc: 'PayPal defense & carrier proofs' },
+  { id: 'admin', label: 'Vasool Recovery Admin', badge: 'Admin', icon: ShieldCheck, color: 'var(--text-main)', desc: 'Autonomous recovery, voice ops & ledger' },
 ];
 
 export default function Header({
@@ -49,7 +49,7 @@ export default function Header({
   const RoleIcon = currentRoleConfig.icon;
 
   const spendPct = Math.min(100, Math.round((currentSpend / spendCap) * 100));
-  const ringColor = spendPct >= 100 ? '#ef4444' : spendPct > 70 ? '#f59e0b' : '#10b981';
+  const ringColor = spendPct >= 100 ? 'var(--accent-blocked)' : spendPct > 70 ? 'var(--accent-amber)' : 'var(--accent-success)';
 
   return (
     <header className="app-header">
@@ -91,8 +91,8 @@ export default function Header({
               gap: '6px',
               padding: '6px 12px',
               borderRadius: '20px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: `1px solid ${currentRoleConfig.color}`,
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-strong)',
               color: 'var(--text-main)',
               fontSize: '12px',
               fontWeight: 600,
@@ -101,8 +101,8 @@ export default function Header({
             }}
             title="Switch Enterprise RBAC Role"
           >
-            <RoleIcon size={14} color={currentRoleConfig.color} />
-            <span style={{ color: currentRoleConfig.color }}>{currentRoleConfig.badge}</span>
+            <RoleIcon size={14} style={{ color: currentRoleConfig.color }} />
+            <span className="role-badge-label" style={{ color: currentRoleConfig.color, whiteSpace: 'nowrap' }}>{currentRoleConfig.badge}</span>
             <ChevronDown size={12} color="var(--text-muted)" />
           </button>
 
@@ -113,16 +113,16 @@ export default function Header({
                 top: '100%',
                 right: 0,
                 marginTop: '8px',
-                background: '#131b2e',
-                border: '1px solid #1e293b',
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '12px',
                 padding: '8px',
                 minWidth: '240px',
                 zIndex: 1000,
-                boxShadow: '0 12px 32px rgba(0,0,0,0.7)',
+                boxShadow: 'var(--shadow-lg)',
               }}
             >
-              <div style={{ padding: '6px 8px', fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+              <div style={{ padding: '6px 8px', fontSize: '11px', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
                 Select Active Role (RBAC)
               </div>
               {ROLES.map((r) => {
@@ -140,8 +140,8 @@ export default function Header({
                       padding: '8px 10px',
                       borderRadius: '8px',
                       border: 'none',
-                      background: isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-                      color: isSelected ? '#ffffff' : '#94a3b8',
+                      background: isSelected ? 'color-mix(in srgb, var(--accent-info) 15%, transparent)' : 'transparent',
+                      color: isSelected ? 'var(--text-main)' : 'var(--text-muted)',
                       textAlign: 'left',
                       cursor: 'pointer',
                       display: 'flex',
@@ -152,12 +152,12 @@ export default function Header({
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Icon size={15} color={r.color} />
+                      <Icon size={15} style={{ color: r.color }} />
                       <div>
-                        <div style={{ fontSize: '12px', fontWeight: 600, color: isSelected ? '#ffffff' : '#e2e8f0' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-main)' }}>
                           {r.label}
                         </div>
-                        <div style={{ fontSize: '10px', color: '#64748b' }}>
+                        <div style={{ fontSize: '10px', color: 'var(--text-dim)' }}>
                           {r.desc}
                         </div>
                       </div>
@@ -298,7 +298,7 @@ export default function Header({
                     setShowSettings(false);
                   }}
                   style={{
-                    background: '#ef4444',
+                    background: 'var(--accent-blocked)',
                     color: '#ffffff',
                     border: 'none',
                     padding: '8px 14px',

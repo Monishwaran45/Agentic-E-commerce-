@@ -1,3 +1,4 @@
+import { productImage } from '../utils/productImage';
 import React, { useState, useEffect } from 'react';
 import { ShoppingBag, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2, CreditCard, Loader2, AlertCircle, RefreshCw, X, ShieldCheck, ShieldAlert, Tag, Sparkles } from 'lucide-react';
 import { createOrderOnServer, verifyPaymentOnServer, verifyStock, loadRazorpaySDK } from '../services/api';
@@ -16,7 +17,7 @@ export default function PurchaseSummaryPanel({
   sessionId = 'session_default',
 }) {
   const [step, setStep] = useState(1); // 1: Product Selected, 2: Shipping Form, 3: Order Review, 4: Paid Success
-  const [imgSrc, setImgSrc] = useState(selectedProduct?.image || DEFAULT_FALLBACK_IMAGE);
+  const [imgSrc, setImgSrc] = useState(productImage(selectedProduct));
 
   const [shipping, setShipping] = useState({
     fullName: '',
@@ -233,9 +234,22 @@ export default function PurchaseSummaryPanel({
       // A locally simulated order does not have a real Razorpay order ID. Never
       // send it to Razorpay; their SDK correctly rejects fabricated order IDs.
       if (serverRes.payment_mode === 'demo') {
-        setStep(4);
+        // Demo payment: the server still verifies it (and takes stock) once.
+        const demoRes = serverRes.local
+          ? { success: true }
+          : await verifyPaymentOnServer({
+              order_id: serverRes.order_id,
+              razorpay_order_id: serverRes.razorpay_order_id,
+              razorpay_payment_id: `pay_demo_${Date.now()}`,
+              razorpay_signature: 'demo',
+            });
         setLoading(false);
-        if (onOrderSuccess) onOrderSuccess(serverRes);
+        if (demoRes.success) {
+          setStep(4);
+          if (onOrderSuccess) onOrderSuccess(serverRes);
+        } else {
+          setPaymentError(demoRes.error || 'Payment could not be verified.');
+        }
         return;
       }
 
@@ -254,7 +268,7 @@ export default function PurchaseSummaryPanel({
       if (canLaunchRazorpay) {
         const options = {
           key: serverRes.razorpay_key_id,
-          amount: Math.round(totalAmount * 100),
+          amount: Math.round(Number(serverRes.total_amount ?? totalAmount) * 100),
           currency: 'INR',
           name: 'Agentic E-Commerce',
           description: `Order ${serverRes.order_id} - ${selectedProduct.name}`,
@@ -264,8 +278,8 @@ export default function PurchaseSummaryPanel({
               const verifyRes = await verifyPaymentOnServer({
                 order_id: serverRes.order_id,
                 razorpay_order_id: response.razorpay_order_id || serverRes.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id || `pay_sim_${Date.now()}`,
-                razorpay_signature: response.razorpay_signature || 'sig_simulated_valid',
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
               });
 
               if (verifyRes.success) {
@@ -299,14 +313,18 @@ export default function PurchaseSummaryPanel({
         // Fallback simulation mode
         setTimeout(async () => {
           try {
-            await verifyPaymentOnServer({
+            const simRes = await verifyPaymentOnServer({
               order_id: serverRes.order_id,
-              razorpay_order_id: serverRes.razorpay_order_id || `sim_order_${Date.now()}`,
+              razorpay_order_id: serverRes.razorpay_order_id,
               razorpay_payment_id: `pay_test_${Date.now()}`,
               razorpay_signature: 'sig_test_valid',
             });
-            setStep(4);
-            if (onOrderSuccess) onOrderSuccess(serverRes);
+            if (simRes.success) {
+              setStep(4);
+              if (onOrderSuccess) onOrderSuccess(serverRes);
+            } else {
+              setPaymentError(simRes.error || 'Payment verification failed.');
+            }
           } catch (e) {
             setPaymentError(`Simulation error: ${e.message}`);
           } finally {
@@ -324,17 +342,22 @@ export default function PurchaseSummaryPanel({
     setLoading(true);
     setPaymentError(null);
     try {
-      const orderId = orderResult?.order_id || `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
-      const rzpOrderId = orderResult?.razorpay_order_id || `sim_order_${Math.floor(Date.now() / 1000)}`;
-
-      await verifyPaymentOnServer({
-        order_id: orderId,
-        razorpay_order_id: rzpOrderId,
+      if (!orderResult?.order_id) {
+        setPaymentError('Create the order first, then complete payment.');
+        return;
+      }
+      const res = await verifyPaymentOnServer({
+        order_id: orderResult.order_id,
+        razorpay_order_id: orderResult.razorpay_order_id,
         razorpay_payment_id: `pay_sim_${Date.now()}`,
         razorpay_signature: 'sig_simulated_valid',
       });
+      if (!res.success) {
+        setPaymentError(res.error || 'Payment verification failed.');
+        return;
+      }
       setStep(4);
-      if (onOrderSuccess) onOrderSuccess(orderResult || { order_id: orderId });
+      if (onOrderSuccess) onOrderSuccess(orderResult);
     } catch (err) {
       setPaymentError(`Simulation error: ${err.message}`);
     } finally {

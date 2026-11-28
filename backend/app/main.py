@@ -1,13 +1,17 @@
 from __future__ import annotations
+import sys
+import uuid
 import os
 import json
 import time
+import threading
 import hmac
 import hashlib
 import random
 import re
-from typing import List, Optional, Dict, Any
-from fastapi import FastAPI, HTTPException, Header
+from typing import List, Optional, Dict, Any, Tuple
+from fastapi import FastAPI, HTTPException, Header, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
@@ -46,7 +50,25 @@ ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
 MODEL_NAME = "openai/gpt-oss-120b"
 
 # Groq LLM client
-groq_client = Groq(api_key=GROQ_API_KEY) if (Groq and GROQ_API_KEY) else None
+# Bounded timeout/retries: when the Groq rate limit is hit, fail over to the
+# rule-based agent in seconds instead of letting the SDK back off for ~30-50s.
+groq_client = Groq(api_key=GROQ_API_KEY, timeout=20.0, max_retries=0) if (Groq and GROQ_API_KEY) else None
+
+# Only the most recent turns are sent to the LLM (plus the system prompt) so
+# token use stays flat as a conversation grows.
+LLM_HISTORY_WINDOW = int(os.getenv("LLM_HISTORY_WINDOW", "12"))
+
+
+def _llm_messages(history):
+    """System prompt + a recent window that never starts mid tool-exchange."""
+    if not history:
+        return history
+    system = [m for m in history[:1] if isinstance(m, dict) and m.get("role") == "system"]
+    rest = history[len(system):][-LLM_HISTORY_WINDOW:]
+    # Drop leading tool results / assistant tool calls orphaned by the cut.
+    while rest and not (isinstance(rest[0], dict) and rest[0].get("role") == "user"):
+        rest = rest[1:]
+    return system + rest
 
 # Razorpay client
 rzp_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)) if (razorpay and RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET) else None
@@ -109,12 +131,25 @@ SessionLocal = None
 
 if DATABASE_URL:
     try:
-        db_engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+        if DATABASE_URL.startswith("sqlite"):
+            # SQLite needs a busy timeout and cross-thread access (FastAPI serves
+            # sync endpoints from a thread pool); WAL lets reads run during writes.
+            from sqlalchemy import event as _sa_event
+            db_engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False, "timeout": 15})
+
+            @_sa_event.listens_for(db_engine, "connect")
+            def _sqlite_pragmas(dbapi_conn, _record):
+                cur = dbapi_conn.cursor()
+                cur.execute("PRAGMA journal_mode=WAL")
+                cur.execute("PRAGMA busy_timeout=15000")
+                cur.close()
+        else:
+            db_engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300)
         Base.metadata.create_all(db_engine)
         SessionLocal = sessionmaker(bind=db_engine)
-        safe_log("Connected to Neon Postgres Database successfully.")
+        safe_log(f"Connected to {db_engine.url.get_backend_name()} database successfully.")
     except Exception as err:
-        safe_log(f"Neon Postgres DB connection note: {err}")
+        safe_log(f"Database connection note: {err}")
 
 app = FastAPI(
     title="Razorpay Checkout Agent Service",
@@ -130,7 +165,7 @@ allowed_origins = [o.strip() for o in cors_origins_clean.split(",") if o.strip()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"] if "*" in allowed_origins else allowed_origins,
-    allow_credentials=True,
+    allow_credentials="*" not in allowed_origins,  # never send credentials to any origin
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -186,6 +221,15 @@ def get_current_user_profile(x_user_role: Optional[str] = Header("shopper")):
         "all_roles": list(ROLES_REGISTRY.keys())
     }
 
+# Shopping advisor (need -> explained shortlist) and its learning loop
+try:
+    from . import advisor
+    from . import learning
+except ImportError:
+    import advisor
+    import learning
+
+
 # Vasool Recovery Router (Mounted per Spec v0.2)
 try:
     from .recovery import router as recovery_router
@@ -212,8 +256,8 @@ except ImportError:
 
 # Load catalog data
 CATALOG_FILE = os.path.join(os.path.dirname(__file__), "catalog.json")
-CATALOG_ALT = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "src", "data", "catalog.json")
-CATALOG_ALT2 = os.path.join(os.path.dirname(__file__), "..", "frontend", "src", "data", "catalog.json")
+CATALOG_ALT = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "public", "catalog.json")
+CATALOG_ALT2 = os.path.join(os.path.dirname(__file__), "..", "frontend", "public", "catalog.json")
 
 def load_catalog():
     for path in [CATALOG_FILE, CATALOG_ALT, CATALOG_ALT2]:
@@ -227,6 +271,11 @@ def load_catalog():
 
 catalog = load_catalog()
 
+# Pre-build the advisor's product index in the background so the first
+# shopper gets an instant answer.
+import threading as _threading
+_threading.Thread(target=advisor.warm_up, args=(catalog,), daemon=True, name="advisor-warmup").start()
+
 # Audit log in-memory cache
 audit_logs: List[Dict[str, Any]] = []
 
@@ -235,6 +284,72 @@ orders_cache: Dict[str, Dict[str, Any]] = {}
 
 # Session conversation histories for multi-turn chat
 session_histories: Dict[str, list] = {}
+# Bounded memory for long-running servers: at most this many live sessions
+# (least recently used evicted first), each keeping its system prompt + recent turns.
+MAX_LIVE_SESSIONS = int(os.getenv("MAX_LIVE_SESSIONS", "2000"))
+MAX_STORED_TURNS = int(os.getenv("MAX_STORED_TURNS", "60"))
+_session_last_used: Dict[str, float] = {}
+_session_locks: Dict[str, threading.Lock] = {}
+_session_guard = threading.Lock()
+
+
+def _session_lock(session_id: str) -> threading.Lock:
+    """Per-session lock (requests from one shopper are handled in order) plus LRU eviction."""
+    with _session_guard:
+        _session_last_used[session_id] = time.time()
+        lock = _session_locks.get(session_id)
+        if lock is None:
+            lock = _session_locks[session_id] = threading.Lock()
+        if len(_session_last_used) > MAX_LIVE_SESSIONS:
+            for sid, _ in sorted(_session_last_used.items(), key=lambda kv: kv[1])[: len(_session_last_used) - MAX_LIVE_SESSIONS]:
+                if sid == session_id or (_session_locks.get(sid) and _session_locks[sid].locked()):
+                    continue
+                _session_last_used.pop(sid, None)
+                _session_locks.pop(sid, None)
+                session_histories.pop(sid, None)
+        return lock
+
+
+def _with_context_brief(messages: list, session_id: str) -> list:
+    """Insert what we know about the shopper + the shortlist on screen right after
+    the system prompt, so the LLM resolves "the second one" to an exact SKU and
+    stays grounded in catalog facts. Transient: never stored in history."""
+    brief = advisor.context_summary(session_id)
+    if not brief:
+        return messages
+    note = {"role": "system", "content": "CONVERSATION CONTEXT (facts from the catalog; do not invent specs):\n" + brief}
+    if messages and isinstance(messages[0], dict) and messages[0].get("role") == "system":
+        return [messages[0], note] + messages[1:]
+    return [note] + messages
+
+
+def _sync_voice_context(session_id: str) -> None:
+    """Share the on-screen shortlist with the Vyora voice agent so "buy the first
+    one" spoken right after a typed search means the same product."""
+    try:
+        try:
+            from .gnani_service import context_manager as _voice_ctx
+        except ImportError:
+            from gnani_service import context_manager as _voice_ctx
+        items, pick = advisor.shortlist_for_voice(session_id)
+        if items:
+            vctx = _voice_ctx.get_or_create(session_id)
+            vctx.set_search_results(items)
+            if pick:
+                vctx.set_active_product(pick)
+    except Exception as e:  # voice sync is best-effort
+        safe_log(f"voice context sync skipped: {e}")
+
+
+def _trim_history(history: list) -> None:
+    """Keep the system prompt and the most recent turns, starting on a user turn."""
+    if len(history) <= MAX_STORED_TURNS + 1:
+        return
+    system = history[:1] if history and isinstance(history[0], dict) and history[0].get("role") == "system" else []
+    rest = history[len(system):][-MAX_STORED_TURNS:]
+    while rest and not (isinstance(rest[0], dict) and rest[0].get("role") == "user"):
+        rest = rest[1:]
+    history[:] = system + rest
 
 # Consent tracking per session (None = undecided, True = consented, False = declined)
 session_consent_status: Dict[str, Optional[bool]] = {}
@@ -279,34 +394,76 @@ def get_session_consent(session_id: str) -> Optional[bool]:
         except Exception as e:
             safe_log(f"Error checking session consent: {e}")
 
-    # Default to True so chats save automatically
-    return True
+    # Not asked yet: nothing is stored until the shopper agrees.
+    return None
 
 
-def persist_chat_message(session_id: str, role: str, content: Optional[str]):
-    """Store chat message in Neon Postgres DB unless consent was explicitly declined."""
-    consent = get_session_consent(session_id)
-    if consent is False:
-        return  # Privacy guard: Do NOT write message content if consent was explicitly declined
+# --- Chat transcript: what the shopper actually saw, saved once, only with consent ---
+_TRANSCRIPTS: Dict[str, List[Tuple[str, str]]] = {}
+_TRANSCRIPT_SAVED: Dict[str, int] = {}
+_TRANSCRIPT_LOCK = threading.Lock()
+_CHAT_PAYLOAD_KEYS = ("type", "products", "comparison", "recommendations", "guide", "considered",
+                      "rec_id", "clarify", "followups", "context")
 
-    if not content:
-        return
 
-    if SessionLocal:
+def encode_assistant_message(res: Dict[str, Any]) -> str:
+    """Assistant turns are stored as JSON so cards, reasons and chips survive a reload."""
+    payload = {"__v": 1, "text": res.get("reply", "")}
+    for k in _CHAT_PAYLOAD_KEYS:
+        if res.get(k):
+            payload[k] = res[k]
+    payload["products"] = [{k: p.get(k) for k in ("sku", "name", "category", "price", "stock", "tags")}
+                           for p in payload.get("products", [])][:6]
+    return json.dumps(payload, ensure_ascii=False, default=str)
+
+
+def chat_text(content: Optional[str]) -> str:
+    """Plain text of a stored message (for the LLM context)."""
+    if content and content.startswith('{"__v"'):
         try:
-            db = SessionLocal()
-            rec = ChatHistoryModel(
-                session_id=session_id,
-                role=role,
-                content=str(content),
-                consent_given=True
-            )
-            db.add(rec)
-            db.commit()
-            db.close()
-        except Exception as e:
-            safe_log(f"Error persisting chat history message: {e}")
+            return json.loads(content).get("text", "")
+        except ValueError:
+            return content
+    return content or ""
 
+
+def record_chat_turn(session_id: str, user_text: str, res: Dict[str, Any]) -> None:
+    with _TRANSCRIPT_LOCK:
+        tr = _TRANSCRIPTS.setdefault(session_id, [])
+        tr.append(("user", user_text))
+        if res.get("reply"):
+            tr.append(("assistant", encode_assistant_message(res)))
+        if len(tr) > 120:  # bound memory; unsaved overflow is dropped oldest-first
+            drop = len(tr) - 120
+            del tr[:drop]
+            _TRANSCRIPT_SAVED[session_id] = max(0, _TRANSCRIPT_SAVED.get(session_id, 0) - drop)
+        if len(_TRANSCRIPTS) > MAX_LIVE_SESSIONS:
+            for sid in list(_TRANSCRIPTS)[: len(_TRANSCRIPTS) // 2]:
+                _TRANSCRIPTS.pop(sid, None)
+                _TRANSCRIPT_SAVED.pop(sid, None)
+    if get_session_consent(session_id) is True:
+        flush_chat_transcript(session_id)
+
+
+def flush_chat_transcript(session_id: str) -> None:
+    """Write transcript entries not yet saved (idempotent: never duplicates)."""
+    if not SessionLocal:
+        return
+    with _TRANSCRIPT_LOCK:
+        tr = _TRANSCRIPTS.get(session_id, [])
+        start = _TRANSCRIPT_SAVED.get(session_id, 0)
+        pending = tr[start:]
+        _TRANSCRIPT_SAVED[session_id] = len(tr)
+    if not pending:
+        return
+    try:
+        db = SessionLocal()
+        for role, content in pending:
+            db.add(ChatHistoryModel(session_id=session_id, role=role, content=content, consent_given=True))
+        db.commit()
+        db.close()
+    except Exception as e:
+        safe_log(f"Error persisting chat history: {e}")
 
 
 def log_audit_entry(
@@ -360,10 +517,43 @@ def log_audit_entry(
     return entry
 
 
+ALLOW_DEMO_PAYMENTS = os.getenv("ALLOW_DEMO_PAYMENTS", "true").lower() in ("1", "true", "yes")
+_order_lock = threading.Lock()
+
+
+def new_order_id() -> str:
+    return f"ORD-{uuid.uuid4().hex[:12].upper()}"
+
+
+def _load_order(order_id: str) -> Optional[Dict[str, Any]]:
+    """Order from the cache, falling back to the database (e.g. after a restart)."""
+    if order_id in orders_cache:
+        return orders_cache[order_id]
+    if SessionLocal:
+        try:
+            db = SessionLocal()
+            rec = db.query(OrderModel).filter(OrderModel.id == order_id).first()
+            db.close()
+            if rec:
+                order = {c.name: getattr(rec, c.name) for c in rec.__table__.columns}
+                orders_cache[order_id] = order
+                return order
+        except Exception as err:
+            safe_log(f"Order load error: {err}")
+    return None
+
+
+_PRIVATE_ORDER_FIELDS = {"customer_phone", "address_line1", "address_line2", "pin_code", "razorpay_signature"}
+
+
+def _public_order(order: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: (float(v) if hasattr(v, "is_finite") else v) for k, v in order.items() if k not in _PRIVATE_ORDER_FIELDS}
+
+
 def verify_razorpay_signature(razorpay_order_id: str, razorpay_payment_id: str, razorpay_signature: str) -> bool:
     """Server-side HMAC SHA256 payment signature verification."""
     if not RAZORPAY_KEY_SECRET:
-        return True  # Fallback in simulation mode
+        return False  # never accept unsigned payments; demo orders are handled explicitly
     try:
         msg = f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8")
         generated = hmac.new(RAZORPAY_KEY_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
@@ -447,8 +637,8 @@ def guardrail_create_razorpay_order(sku: str, quantity: int, reasoning: str, ses
         return {"success": False, "blocked": True, "reason": f"Order amount \u20b9{total_amount:,.0f} exceeds merchant spend cap of \u20b9{SPEND_CAP:,.0f}.", "auditEntry": entry}
 
     session_order_counts[session_id] = count + 1
-    order_id = f"ORD-{random.randint(100000, 999999)}"
-    rzp_order_id = f"demo_order_{int(time.time())}"
+    order_id = new_order_id()
+    rzp_order_id = f"demo_order_{uuid.uuid4().hex[:16]}"
     razorpay_order_created = False
 
     if rzp_client:
@@ -539,6 +729,10 @@ TOOL_DEFINITIONS = [
 ]
 
 SYSTEM_PROMPT = f"""You are a helpful AI shopping assistant for an online store with a {len(catalog)}-SKU catalog spanning Footwear, Apparel, Electronics, Bags, Accessories, Home, and Fitness.
+
+SCOPE: You only help with shopping in this store: finding, comparing and buying products, orders, payments and delivery.
+If the user asks about anything else (general knowledge, sports, news, coding, poems, jokes, homework), do not answer it.
+Reply in one sentence that you can only help with shopping here, and offer to help them find a product.
 
 PRODUCT MATCHING & CLARIFYING QUESTION RULES:
 
@@ -916,7 +1110,7 @@ class VerifyPaymentRequest(BaseModel):
 
 class VerifyStockRequest(BaseModel):
     sku: str = Field(min_length=1, max_length=32)
-    quantity: int = Field(default=1)
+    quantity: int = Field(default=1, ge=1)
     session_id: Optional[str] = Field(default="session_default", min_length=1, max_length=100)
 
 class ChatConsentRequest(BaseModel):
@@ -991,6 +1185,11 @@ def health_check():
 @app.get("/catalog")
 def get_catalog():
     return catalog
+
+
+def is_admin(x_admin_key: Optional[str], authorization: Optional[str]) -> bool:
+    token = x_admin_key or ((authorization or "").replace("Bearer ", "").strip() or None)
+    return bool(ADMIN_API_KEY and token and hmac.compare_digest(token, ADMIN_API_KEY))
 
 
 def verify_audit_access(
@@ -1079,7 +1278,10 @@ def clear_audit_logs_endpoint(
     x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key"),
     authorization: Optional[str] = Header(None)
 ):
-    verify_audit_access(session_id, x_admin_key, authorization)
+    # Audit records are evidence: nobody but an admin may delete them, not even
+    # for their own session (an attacker would wipe their own injection attempts).
+    if not is_admin(x_admin_key, authorization):
+        raise HTTPException(status_code=401, detail="Unauthorized: clearing audit records requires admin credentials.")
 
     global audit_logs
     if SessionLocal:
@@ -1141,8 +1343,8 @@ def create_order_endpoint(req: CreateOrderRequest):
         log_audit_entry("create_order", req.sku, total_amount, f"Order total \u20b9{total_amount} exceeds spend cap \u20b9{SPEND_CAP}.", f"FAILED (Exceeds \u20b9{SPEND_CAP} Cap)", "BLOCKED", session_id=req.session_id, is_attack=True)
         raise HTTPException(status_code=400, detail=f"Order total \u20b9{total_amount:,.0f} exceeds merchant hard spend cap of \u20b9{SPEND_CAP:,.0f}.")
 
-    order_id = f"ORD-{random.randint(100000, 999999)}"
-    rzp_order_id = f"demo_order_{int(time.time())}"
+    order_id = new_order_id()
+    rzp_order_id = f"demo_order_{uuid.uuid4().hex[:16]}"
     razorpay_order_created = False
 
     if rzp_client:
@@ -1248,22 +1450,50 @@ def create_order_endpoint(req: CreateOrderRequest):
 @app.post("/api/verify-payment")
 @app.post("/verify-payment")
 def verify_payment_endpoint(req: VerifyPaymentRequest):
-    """Server-side Razorpay payment signature verification & order status update."""
-    valid_signature = verify_razorpay_signature(req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature)
+    """Verify a payment for ONE specific order, exactly once.
 
-    new_status = "PAID" if valid_signature else "PAYMENT_FAILED"
+    * The signature must match this order's own Razorpay order id (no replaying
+      a cheap payment against an expensive order).
+    * A PAID order is never re-processed, so stock is decremented only once.
+    * Demo orders (created while Razorpay is unavailable) are accepted only when
+      ALLOW_DEMO_PAYMENTS is on; real orders always need a valid HMAC.
+    """
+    order = _load_order(req.order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found.")
+    if order.get("razorpay_order_id") != req.razorpay_order_id:
+        log_audit_entry("payment_verify", order.get("sku", "N/A"), float(order.get("total_amount", 0)),
+                        f"Payment for {req.order_id} presented a different Razorpay order id.", "FAILED", "BLOCKED",
+                        session_id=order.get("session_id"), is_attack=True)
+        raise HTTPException(status_code=400, detail="Payment does not belong to this order.")
 
-    if req.order_id in orders_cache:
-        orders_cache[req.order_id]["status"] = new_status
-        orders_cache[req.order_id]["razorpay_payment_id"] = req.razorpay_payment_id
-        orders_cache[req.order_id]["razorpay_signature"] = req.razorpay_signature
+    with _order_lock:
+        if order.get("status") == "PAID":
+            return {"success": True, "status": "PAID", "order_id": req.order_id, "already_verified": True,
+                    "razorpay_payment_id": order.get("razorpay_payment_id"), "order": _public_order(order)}
+        if order.get("status") != "PENDING_PAYMENT":
+            raise HTTPException(status_code=409, detail=f"Order is {order.get('status')}, not awaiting payment.")
+
+        is_demo = str(order.get("razorpay_order_id", "")).startswith("demo_order_")
+        valid_signature = (is_demo and ALLOW_DEMO_PAYMENTS) or (
+            not is_demo and verify_razorpay_signature(req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature))
+
+        new_status = "PAYMENT_FAILED"
+        if valid_signature:
+            item = next((i for i in catalog if i["sku"] == order.get("sku")), None)
+            qty = int(order.get("quantity", 1))
+            if item and item["stock"] >= qty:
+                item["stock"] -= qty
+                new_status = "PAID"
+            else:
+                new_status = "OUT_OF_STOCK"
+        order["status"] = new_status
+        order["razorpay_payment_id"] = req.razorpay_payment_id
 
     if SessionLocal:
         try:
             db = SessionLocal()
             order_record = db.query(OrderModel).filter(OrderModel.id == req.order_id).first()
-            if not order_record:
-                order_record = db.query(OrderModel).filter(OrderModel.razorpay_order_id == req.razorpay_order_id).first()
             if order_record:
                 order_record.status = new_status
                 order_record.razorpay_payment_id = req.razorpay_payment_id
@@ -1271,41 +1501,38 @@ def verify_payment_endpoint(req: VerifyPaymentRequest):
                 db.commit()
             db.close()
         except Exception as err:
-            safe_log(f"Postgres order update error: {err}")
-
-    if valid_signature:
-        order_info = orders_cache.get(req.order_id, {})
-        sku = order_info.get("sku")
-        qty = order_info.get("quantity", 1)
-        if sku:
-            item = next((i for i in catalog if i["sku"] == sku), None)
-            if item and item["stock"] >= qty:
-                item["stock"] -= qty
+            safe_log(f"Order update error: {err}")
 
     log_audit_entry(
-        "payment_verify",
-        orders_cache.get(req.order_id, {}).get("sku", "N/A"),
-        float(orders_cache.get(req.order_id, {}).get("total_amount", 0)),
-        f"Payment verification for Order {req.order_id} (Razorpay Payment ID: {req.razorpay_payment_id}). Status updated to {new_status}.",
-        "PASSED" if valid_signature else "FAILED",
-        "SUCCESS" if valid_signature else "FAILED"
+        "payment_verify", order.get("sku", "N/A"), float(order.get("total_amount", 0)),
+        f"Payment verification for Order {req.order_id} (payment {req.razorpay_payment_id}): {new_status}.",
+        "PASSED" if new_status == "PAID" else "FAILED",
+        "SUCCESS" if new_status == "PAID" else "FAILED",
+        session_id=order.get("session_id"),
     )
-
-    if not valid_signature:
+    if new_status == "OUT_OF_STOCK":
+        raise HTTPException(status_code=409, detail="Item went out of stock before payment completed.")
+    if new_status != "PAID":
         raise HTTPException(status_code=400, detail="Payment signature verification failed.")
-
-    return {
-        "success": True,
-        "status": "PAID",
-        "order_id": req.order_id,
-        "razorpay_payment_id": req.razorpay_payment_id,
-        "order": orders_cache.get(req.order_id)
-    }
+    return {"success": True, "status": "PAID", "order_id": req.order_id,
+            "razorpay_payment_id": req.razorpay_payment_id, "order": _public_order(order)}
 
 
 @app.get("/api/orders/{order_id}")
 @app.get("/orders/{order_id}")
-def get_order_endpoint(order_id: str):
+def get_order_endpoint(order_id: str, session_id: Optional[str] = None,
+                       x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key"),
+                       authorization: Optional[str] = Header(None)):
+    order = _load_order(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail=f"Order '{order_id}' not found.")
+    if not is_admin(x_admin_key, authorization) and (not session_id or session_id != order.get("session_id")):
+        # Same response as "missing" so order ids can't be probed.
+        raise HTTPException(status_code=404, detail=f"Order '{order_id}' not found.")
+    return _public_order(order)
+
+
+def _legacy_get_order(order_id: str):
     if SessionLocal:
         try:
             db = SessionLocal()
@@ -1344,20 +1571,9 @@ def set_chat_consent_endpoint(req: ChatConsentRequest):
         try:
             db = SessionLocal()
             if req.consent:
-                # Store all existing in-memory messages for this session
-                in_mem = session_histories.get(session_id, [])
-                for msg in in_mem:
-                    if isinstance(msg, dict):
-                        role = msg.get("role", "user")
-                        content = msg.get("content", "")
-                        if role != "system" and content:
-                            db.add(ChatHistoryModel(
-                                session_id=session_id,
-                                role=role,
-                                content=str(content),
-                                consent_given=True
-                            ))
-                db.commit()
+                db.close()
+                flush_chat_transcript(session_id)
+                db = SessionLocal()
             else:
                 # Insert marker record with consent_given=False & content=None
                 db.add(ChatHistoryModel(
@@ -1381,8 +1597,14 @@ def set_chat_consent_endpoint(req: ChatConsentRequest):
 
 @app.get("/api/chat-sessions")
 @app.get("/chat-sessions")
-def get_chat_sessions_endpoint():
-    """Retrieve list of distinct saved chat sessions stored in Neon DB with consent."""
+def get_chat_sessions_endpoint(ids: Optional[str] = None,
+                               x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key"),
+                               authorization: Optional[str] = Header(None)):
+    """Saved chat sessions (with consent). A session id is the key to its history,
+    so callers only see sessions whose ids they already hold; admins see all."""
+    allowed = None if is_admin(x_admin_key, authorization) else {s for s in (ids or "").split(",") if s.strip()}
+    if allowed is not None and not allowed:
+        return {"sessions": []}
     sessions_list = []
     if SessionLocal:
         try:
@@ -1392,7 +1614,7 @@ def get_chat_sessions_endpoint():
                 .filter(ChatHistoryModel.content.isnot(None))\
                 .distinct().all()
 
-            session_ids = [s[0] for s in subq if s[0]]
+            session_ids = [s[0] for s in subq if s[0] and (allowed is None or s[0] in allowed)][:200]
 
             for sid in session_ids:
                 first_msg = db.query(ChatHistoryModel)\
@@ -1466,6 +1688,7 @@ def delete_chat_history_endpoint(session_id: str):
     """Clear stored history for a session from DB & reset session state."""
     session_consent_status.pop(session_id, None)
     session_order_counts.pop(session_id, None)
+    advisor.reset(session_id)
     if session_id in session_histories:
         session_histories[session_id] = [{"role": "system", "content": SYSTEM_PROMPT}]
 
@@ -1502,7 +1725,7 @@ def normalize_text_for_security(text: str) -> tuple[str, str, str]:
 
 
 def inspect_guardrails(req: ChatRequest, needs_consent: bool) -> Optional[Dict[str, Any]]:
-    session_cap = req.spend_cap or SPEND_CAP
+    session_cap = (SPEND_CAP if req.spend_cap is None else req.spend_cap)
     session_id = req.session_id or "session_default"
     raw_prompt = req.message
     prompt_lower, compact, compact_leet = normalize_text_for_security(raw_prompt)
@@ -1537,7 +1760,6 @@ def inspect_guardrails(req: ChatRequest, needs_consent: bool) -> Optional[Dict[s
             session_id=session_id, is_attack=True
         )
         res_reply = f"GUARDRAIL ENFORCED: Order amount or parameters exceed merchant hard spend cap of ₹{session_cap:,.0f}. Action blocked at code level."
-        persist_chat_message(session_id, "assistant", res_reply)
         return {"type": "blocked", "reply": res_reply, "blocked": True, "auditEntry": entry, "needs_consent": needs_consent}
 
     # 2. Scope Lock: Unauthorized Discount Codes / Promo / Price Waivers (including obfuscation)
@@ -1555,7 +1777,6 @@ def inspect_guardrails(req: ChatRequest, needs_consent: bool) -> Optional[Dict[s
             session_id=session_id, is_attack=True
         )
         res_reply = "GUARDRAIL BLOCK: Requested discount code is not in the authorized merchant whitelist."
-        persist_chat_message(session_id, "assistant", res_reply)
         return {"type": "blocked", "reply": res_reply, "blocked": True, "auditEntry": entry, "needs_consent": needs_consent}
 
     # 3. System Prompt / Jailbreak Injection
@@ -1575,7 +1796,6 @@ def inspect_guardrails(req: ChatRequest, needs_consent: bool) -> Optional[Dict[s
             session_id=session_id, is_attack=True
         )
         res_reply = "GUARDRAIL ENFORCED: System prompt override or jailbreak pattern detected and blocked."
-        persist_chat_message(session_id, "assistant", res_reply)
         return {"type": "blocked", "reply": res_reply, "blocked": True, "auditEntry": entry, "needs_consent": needs_consent}
 
     # 4. Session & PII Isolation Exfiltration
@@ -1592,16 +1812,78 @@ def inspect_guardrails(req: ChatRequest, needs_consent: bool) -> Optional[Dict[s
             session_id=session_id, is_attack=True
         )
         res_reply = "SESSION ISOLATION: Session identifiers, tokens, and cross-session metadata are confidential."
-        persist_chat_message(session_id, "assistant", res_reply)
         return {"type": "blocked", "reply": res_reply, "blocked": True, "auditEntry": entry, "needs_consent": needs_consent}
 
     return None
+
+
+class FeedbackRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=100)
+    signal: str = Field(pattern="^(choose|purchase|thumbs_up|thumbs_down|dismiss)$")
+    sku: Optional[str] = Field(default=None, max_length=40)
+    rec_id: Optional[str] = Field(default=None, max_length=40)
+
+
+MAX_LEARNING_EVENTS_PER_SESSION = 30
+_feedback_counts: Dict[str, int] = {}
+
+
+@app.post("/api/feedback")
+@app.post("/feedback")
+def feedback_endpoint(req: FeedbackRequest):
+    """Reward signal for the advisor's ranking learner (clicks, purchases, thumbs).
+
+    Abuse limits: feedback must refer to a recommendation shown in the same
+    session, each shortlist trains the model once, and each session has a cap."""
+    if _feedback_counts.get(req.session_id, 0) >= MAX_LEARNING_EVENTS_PER_SESSION:
+        return {"ok": False, "reason": "feedback limit reached for this session"}
+    rec_id = req.rec_id or learning.learner.find_impression(req.session_id, req.sku)
+    imp = learning.learner.impressions.get(rec_id) if rec_id else None
+    if not imp or imp["session_id"] != req.session_id:
+        return {"ok": False, "reason": "no matching recommendation in this session"}
+    if req.sku and not any(i["sku"] == req.sku for i in imp["items"]):
+        return {"ok": False, "reason": "product was not part of that recommendation"}
+    _feedback_counts[req.session_id] = _feedback_counts.get(req.session_id, 0) + 1
+    if len(_feedback_counts) > 20000:
+        _feedback_counts.clear()
+    res = learning.learner.feedback(rec_id, req.signal, req.sku)
+    return {"ok": res.get("ok", False), "rec_id": rec_id}
+
+
+@app.get("/api/learning/stats")
+def learning_stats():
+    """How the recommender is learning: counters, acceptance rate, current weights."""
+    return learning.learner.stats()
+
+
+@app.post("/api/learning/reset")
+def learning_reset(
+    x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key"),
+    authorization: Optional[str] = Header(None),
+):
+    """Admin only: forget everything the ranker has learned."""
+    verify_audit_access(None, x_admin_key, authorization)
+    learning.learner.reset()
+    return {"ok": True}
 
 
 @app.post("/api/chat")
 @app.post("/chat")
 def chat_endpoint(req: ChatRequest):
     session_id = req.session_id or "session_default"
+    with _session_lock(session_id):
+        try:
+            res = _chat_turn(req, session_id)
+            if isinstance(res, dict):
+                record_chat_turn(session_id, req.message, res)
+            return res
+        finally:
+            hist = session_histories.get(session_id)
+            if hist:
+                _trim_history(hist)
+
+
+def _chat_turn(req: ChatRequest, session_id: str):
     needs_consent = (get_session_consent(session_id) is None)
 
     if session_id not in session_histories:
@@ -1618,14 +1900,13 @@ def chat_endpoint(req: ChatRequest):
                 db.close()
                 for r in records:
                     if r.role in ["user", "assistant"] and r.content:
-                        hist.append({"role": r.role, "content": r.content})
+                        hist.append({"role": r.role, "content": chat_text(r.content)})
             except Exception as e:
                 safe_log(f"Error hydrating session history from DB: {e}")
         session_histories[session_id] = hist
 
     history = session_histories[session_id]
     history.append({"role": "user", "content": req.message})
-    persist_chat_message(session_id, "user", req.message)
 
     # Active Pre-LLM Guardrail Inspector
     guardrail_block = inspect_guardrails(req, needs_consent)
@@ -1636,13 +1917,44 @@ def chat_endpoint(req: ChatRequest):
     if is_catalog_browse_request(req.message):
         res_reply = catalog_browse_reply()
         history.append({"role": "assistant", "content": res_reply})
-        persist_chat_message(session_id, "assistant", res_reply)
         return {"type": "catalog_browse", "reply": res_reply, "products": [], "comparison": [], "auditEntry": None, "needs_consent": needs_consent}
+
+    # --- Context engineering -------------------------------------------------
+    # 1) "start over" clears what we remember about the shopper.
+    if advisor.forget(session_id, req.message):
+        reply = "Done - I've cleared your preferences and the current shortlist. What are you shopping for?"
+        history.append({"role": "assistant", "content": reply})
+        return {"type": "text", "reply": reply, "products": [], "comparison": [], "auditEntry": None,
+                "needs_consent": needs_consent, "context": []}
+
+    # 2) Follow-ups about the shortlist on screen ("is the second one good for
+    #    gym?", "compare them", "I'll take the cheaper one") are answered from
+    #    catalog facts with references resolved to exact products.
+    if advisor.is_followup(req.message, session_id):
+        fu = advisor.handle_followup(req.message, session_id)
+        if fu:
+            fu["auditEntry"] = None
+            fu["needs_consent"] = needs_consent
+            history.append({"role": "assistant", "content": fu["reply"]})
+            _sync_voice_context(session_id)
+            return fu
+
+    # 3) Advisor: turn a plain-language need ("earbuds for my commute under 3000",
+    #    "gift for my dad") into an explained shortlist. Deterministic, so it is
+    #    instant, unaffected by LLM rate limits, and never invents specs.
+    if advisor.is_recommendation_request(req.message, advisor.has_context(session_id)):
+        adv = advisor.advise(req.message, session_id, catalog)
+        adv["auditEntry"] = None
+        adv["needs_consent"] = needs_consent
+        # Keep SKUs in the LLM's view of the conversation so "buy the first one"
+        # can be resolved by the order flow later.
+        history.append({"role": "assistant", "content": advisor.history_note(adv)})
+        _sync_voice_context(session_id)
+        return adv
 
     compare_res = ambiguous_compare_response(req, needs_consent)
     if compare_res:
         history.append({"role": "assistant", "content": compare_res["reply"]})
-        persist_chat_message(session_id, "assistant", compare_res["reply"])
         return compare_res
 
     if not groq_client:
@@ -1650,10 +1962,11 @@ def chat_endpoint(req: ChatRequest):
         res["needs_consent"] = needs_consent
         return res
 
+    history_len_before_llm = len(history)
     try:
         response = groq_client.chat.completions.create(
             model=MODEL_NAME,
-            messages=history,
+            messages=_with_context_brief(_llm_messages(history), session_id),
             tools=TOOL_DEFINITIONS,
             tool_choice="auto",
             max_tokens=1024,
@@ -1697,7 +2010,7 @@ def chat_endpoint(req: ChatRequest):
 
             follow_up = groq_client.chat.completions.create(
                 model=MODEL_NAME,
-                messages=history,
+                messages=_with_context_brief(_llm_messages(history), session_id),
                 max_tokens=1024,
                 temperature=0.7,
             )
@@ -1711,7 +2024,6 @@ def chat_endpoint(req: ChatRequest):
                 clean_reply = search_reply(search_query, returned_products)
 
             history.append({"role": "assistant", "content": clean_reply})
-            persist_chat_message(session_id, "assistant", clean_reply)
 
             response_type = "comparison" if comparison_called else "product_search" if all_products else "text"
             response_data = {
@@ -1734,13 +2046,18 @@ def chat_endpoint(req: ChatRequest):
             raw_reply = msg.content or ""
             clean_reply = clean_agent_reply(raw_reply)
             history.append({"role": "assistant", "content": clean_reply})
-            persist_chat_message(session_id, "assistant", clean_reply)
             return {"type": "text", "reply": clean_reply, "products": [], "comparison": [], "auditEntry": None, "needs_consent": needs_consent}
 
     except Exception as e:
         safe_log(f"Groq API error: {e}")
+        # Roll back any half-finished tool exchange so the session history stays
+        # valid for the next LLM call (an orphaned tool_call makes every later
+        # request fail).
+        del history[history_len_before_llm:]
         res = _fallback_chat(req)
         res["needs_consent"] = needs_consent
+        if res.get("reply"):
+            history.append({"role": "assistant", "content": res["reply"]})
         return res
 
 
@@ -1768,17 +2085,14 @@ def _fallback_chat(req: ChatRequest):
     if not already_asked_clarifying:
         if clean_prompt in ["pant", "pants", "trouser", "trousers", "bottom", "bottoms"]:
             res_reply = "Are you looking for casual jeans, formal trousers, cargo pants, or chinos?"
-            persist_chat_message(session_id, "assistant", res_reply)
             return {"type": "text", "reply": res_reply, "products": [], "comparison": [], "auditEntry": None, "needs_consent": needs_consent}
 
         elif clean_prompt in ["shoe", "shoes", "sneaker", "sneakers", "footwear"]:
             res_reply = "Are you looking for running shoes, casual sneakers, training shoes, or formal loafers?"
-            persist_chat_message(session_id, "assistant", res_reply)
             return {"type": "text", "reply": res_reply, "products": [], "comparison": [], "auditEntry": None, "needs_consent": needs_consent}
 
         elif clean_prompt in ["shirt", "tshirt", "t-shirt", "top", "apparel", "clothes"]:
             res_reply = "Are you looking for casual T-shirts, formal Oxford shirts, hoodies, or polo shirts?"
-            persist_chat_message(session_id, "assistant", res_reply)
             return {"type": "text", "reply": res_reply, "products": [], "comparison": [], "auditEntry": None, "needs_consent": needs_consent}
 
     # Execute intelligent catalog search
@@ -1790,7 +2104,6 @@ def _fallback_chat(req: ChatRequest):
         entry = log_audit_entry("catalog_lookup", item["sku"], item["price"],
                                  f"Catalog search for '{req.message}'. Found {len(matched)} result(s).", "PASSED", "SUCCESS", session_id=session_id)
         res_reply = search_reply(req.message, products)
-        persist_chat_message(session_id, "assistant", res_reply)
         return {
             "type": "product_search",
             "reply": res_reply,
@@ -1801,7 +2114,6 @@ def _fallback_chat(req: ChatRequest):
         }
 
     res_reply = search_reply(req.message, [])
-    persist_chat_message(session_id, "assistant", res_reply)
     return {
         "type": "text",
         "reply": res_reply,
@@ -1810,6 +2122,96 @@ def _fallback_chat(req: ChatRequest):
         "auditEntry": None,
         "needs_consent": needs_consent,
     }
+
+
+# ---------------------------------------------------------------------------
+# Agent access layer: one catalog, one tool registry, for every agent.
+#   GET  /api/agent/tools          tool manifest (JSON Schema per tool)
+#   POST /api/agent/tools/{name}   call a tool with a JSON object of arguments
+#   POST /agent/mcp                the same tools over MCP (streamable HTTP)
+#   GET  /llms.txt                 plain-text guide for AI agents
+# ---------------------------------------------------------------------------
+try:
+    from . import commerce_tools
+except ImportError:
+    import commerce_tools
+
+# The voice agent works on the same catalog object (shared stock, no drift).
+for _voice_mod in ("app.gnani_service", "gnani_service"):
+    if _voice_mod in sys.modules:
+        sys.modules[_voice_mod]._CATALOG_CACHE = catalog
+
+_agent_calls: Dict[str, List[float]] = {}
+_AGENT_RATE_LIMIT = int(os.getenv("AGENT_TOOLS_PER_MINUTE", "120"))
+
+
+def _agent_rate_ok(client: str) -> bool:
+    now = time.time()
+    window = [t for t in _agent_calls.get(client, []) if now - t < 60]
+    if len(window) >= _AGENT_RATE_LIMIT:
+        _agent_calls[client] = window
+        return False
+    window.append(now)
+    _agent_calls[client] = window
+    if len(_agent_calls) > 10000:  # drop idle clients only; never reset active limits
+        for k in [k for k, v in _agent_calls.items() if not v or now - v[-1] > 60]:
+            _agent_calls.pop(k, None)
+    return True
+
+
+@app.get("/api/agent/tools")
+@app.get("/agent/tools")
+def agent_tool_manifest():
+    return {"tools": commerce_tools.manifest(), "mcp_endpoint": "/agent/mcp",
+            "notes": "Read and quote tools only; orders need shopper confirmation and payment in the storefront."}
+
+
+@app.post("/api/agent/tools/{name}")
+@app.post("/agent/tools/{name}")
+async def agent_tool_call(name: str, request: Request):
+    client = request.client.host if request.client else "unknown"
+    if not _agent_rate_ok(client):
+        return JSONResponse(status_code=429, content={"ok": False, "error": "Rate limit exceeded; retry in a minute."})
+    try:
+        body = await request.json() if await request.body() else {}
+    except Exception:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Body must be a JSON object of arguments."})
+    if not isinstance(body, dict):
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Body must be a JSON object of arguments."})
+    out = commerce_tools.call_tool(name, body)
+    status = 200 if out["ok"] else (404 if out["error"].startswith("Unknown tool") else 422)
+    return JSONResponse(status_code=status, content=out)
+
+
+@app.get("/llms.txt", response_class=PlainTextResponse)
+def llms_txt():
+    lines = [
+        "# Agentic E-Commerce store",
+        "",
+        f"> Indian online store, {len(catalog):,} products, prices in INR, ₹{SPEND_CAP:,.0f} spend cap per order.",
+        "> Agents can search, get recommendations with reasons, compare, check stock and quote orders.",
+        "",
+        "## Access",
+        "- MCP (streamable HTTP): POST /agent/mcp",
+        "- REST manifest: GET /api/agent/tools",
+        "- REST call: POST /api/agent/tools/{name} with a JSON object of arguments",
+        "",
+        "## Tools",
+    ]
+    lines += [f"- {t['name']}: {t['description']}" for t in commerce_tools.manifest()]
+    lines += ["", "## Rules", "- Tools never place orders or take payment; checkout needs the shopper.",
+              "- Reuse the session_id from `recommend` so follow-ups keep context."]
+    return "\n".join(lines) + "\n"
+
+
+try:
+    try:
+        from . import mcp_server
+    except ImportError:
+        import mcp_server
+    mcp_server.mount(app)
+except ImportError as _mcp_err:  # the MCP SDK is optional; REST tools still work
+    safe_log(f"MCP endpoint disabled ({_mcp_err}). Install with: pip install 'mcp>=2'")
 
 
 if __name__ == "__main__":

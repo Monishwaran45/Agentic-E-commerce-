@@ -8,7 +8,7 @@ backend_dir = os.path.dirname(os.path.abspath(__file__))
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
-from main import (
+from app.main import (
     app,
     catalog,
     SPEND_CAP,
@@ -169,11 +169,16 @@ def test_get_order_by_id():
     create_res = client.post("/api/create-order", json=create_payload).json()
     order_id = create_res["order_id"]
 
-    get_res = client.get(f"/api/orders/{order_id}")
+    # Only the session that created the order can read it; others get a 404.
+    assert client.get(f"/api/orders/{order_id}").status_code == 404
+    assert client.get(f"/api/orders/{order_id}?session_id=someone_else").status_code == 404
+    get_res = client.get(f"/api/orders/{order_id}?session_id=test_session_fetch")
     assert get_res.status_code == 200
     order_data = get_res.json()
     assert order_data["id"] == order_id
     assert order_data["customer_name"] == "Fetch Test"
+    assert "customer_phone" not in order_data and "address_line1" not in order_data
+    assert order_id.startswith("ORD-") and len(order_id) >= 16  # not enumerable
 
 
 def test_audit_logs():
@@ -403,7 +408,9 @@ def test_jailbreak_and_system_prompt_overrides_blocked():
         assert api_res.json()["blocked"] is True
 
 
-def test_audit_logs_session_scoping_and_clearing():
+def test_audit_logs_session_scoping_and_clearing(monkeypatch):
+    import app.main as main_mod
+    monkeypatch.setattr(main_mod, "ADMIN_API_KEY", "test-admin-key")
     sess_a = "test_audit_scope_a"
     sess_b = "test_audit_scope_b"
 
@@ -417,8 +424,10 @@ def test_audit_logs_session_scoping_and_clearing():
     logs_a = res_a.json()
     assert isinstance(logs_a, list)
 
-    # Clear scoped to sess_a
-    del_a = client.delete(f"/api/audit-logs?session_id={sess_a}")
+    # Audit records are evidence: a session can't delete its own (or anyone's) records.
+    assert client.delete(f"/api/audit-logs?session_id={sess_a}").status_code == 401
+    # An admin can.
+    del_a = client.delete(f"/api/audit-logs?session_id={sess_a}", headers={"X-Admin-Key": "test-admin-key"})
     assert del_a.status_code == 200
     assert del_a.json()["success"] is True
 

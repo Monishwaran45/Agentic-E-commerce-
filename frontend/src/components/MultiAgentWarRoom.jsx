@@ -20,8 +20,8 @@ const AGENTS = [
     name: 'FraudSentinel',
     role: 'Risk & Identity Guard',
     icon: ShieldAlert,
-    color: '#ef4444',
-    bg: 'rgba(239, 68, 68, 0.15)',
+    color: 'var(--accent-blocked)',
+    bg: 'color-mix(in srgb, var(--accent-blocked) 15%, transparent)',
     status: 'ACTIVE',
   },
   {
@@ -29,8 +29,8 @@ const AGENTS = [
     name: 'LogisticsAuditor',
     role: 'Carrier GPS & Telemetry',
     icon: Truck,
-    color: '#38bdf8',
-    bg: 'rgba(56, 189, 248, 0.15)',
+    color: 'var(--accent-info)',
+    bg: 'color-mix(in srgb, var(--accent-info) 15%, transparent)',
     status: 'ACTIVE',
   },
   {
@@ -38,8 +38,8 @@ const AGENTS = [
     name: 'PricingStrategist',
     role: 'Margin & Concession Analyst',
     icon: DollarSign,
-    color: '#22c55e',
-    bg: 'rgba(34, 197, 94, 0.15)',
+    color: 'var(--accent-success)',
+    bg: 'color-mix(in srgb, var(--accent-success) 15%, transparent)',
     status: 'ACTIVE',
   },
   {
@@ -47,8 +47,8 @@ const AGENTS = [
     name: 'LegalArbitrator',
     role: 'Statutory Defense & Precedent',
     icon: Scale,
-    color: '#a855f7',
-    bg: 'rgba(168, 85, 247, 0.15)',
+    color: 'var(--accent-violet)',
+    bg: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)',
     status: 'ACTIVE',
   },
 ];
@@ -63,28 +63,28 @@ export default function MultiAgentWarRoom() {
   const [deliberationLogs, setDeliberationLogs] = useState([
     {
       agent: 'FraudSentinel',
-      color: '#ef4444',
+      color: 'var(--accent-blocked)',
       message: 'Scanned device fingerprint and transaction velocity. Anomaly score: 12/100 (LOW RISK). Buyer account is in good standing.',
       vote: 'DEFEND',
       time: '16:40:12',
     },
     {
       agent: 'LogisticsAuditor',
-      color: '#38bdf8',
+      color: 'var(--accent-info)',
       message: 'Verified BlueDart AWB #BLR-892019482. Dropoff GPS (12.9716, 77.5946) matches delivery zone within 15m radius. Signature: M. Vance.',
       vote: 'DEFEND',
       time: '16:40:13',
     },
     {
       agent: 'PricingStrategist',
-      color: '#22c55e',
+      color: 'var(--accent-success)',
       message: 'Evaluated product SKU margins. Cost of defense is less than 4% of item value. Recommending strong refute rather than concession.',
       vote: 'DEFEND',
       time: '16:40:14',
     },
     {
       agent: 'LegalArbitrator',
-      color: '#a855f7',
+      color: 'var(--accent-violet)',
       message: 'Precedent match confirmed with PayPal Seller Protection §11.2. Statutory proof requirements fully met. Consensus verified.',
       vote: 'DEFEND',
       time: '16:40:15',
@@ -98,25 +98,25 @@ export default function MultiAgentWarRoom() {
     const script = [
       {
         agent: 'FraudSentinel',
-        color: '#ef4444',
+        color: 'var(--accent-blocked)',
         message: `Analyzing debtor behavior under ${riskTolerance < 40 ? 'CONSERVATIVE' : 'BALANCED'} policy profile. Zero fraud flags detected.`,
         vote: 'DEFEND',
       },
       {
         agent: 'LogisticsAuditor',
-        color: '#38bdf8',
+        color: 'var(--accent-info)',
         message: 'Carrier GPS telemetry reconciled. Verified physical delivery signature matches billing customer record.',
         vote: 'DEFEND',
       },
       {
         agent: 'PricingStrategist',
-        color: '#22c55e',
+        color: 'var(--accent-success)',
         message: `Policy ceiling check: Concession cap set at ${maxConcession}%. Automated voucher not required as seller evidence is watertight.`,
         vote: 'DEFEND',
       },
       {
         agent: 'LegalArbitrator',
-        color: '#a855f7',
+        color: 'var(--accent-violet)',
         message: 'Statutory affidavit compiled. 4/4 unanimous votes recorded. Sealing defense recommendation.',
         vote: 'DEFEND',
       },
@@ -141,13 +141,13 @@ export default function MultiAgentWarRoom() {
 
   return (
     <div style={{
-      background: '#0d1527',
-      border: '1px solid #1e293b',
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-subtle)',
       borderRadius: '16px',
       padding: '24px',
-      color: '#f8fafc',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+      color: 'var(--text-main)',
+      fontFamily: 'inherit',
+      boxShadow: 'var(--shadow-sm)',
     }}>
       {/* Top Header */}
       <div style={{
@@ -156,14 +156,14 @@ export default function MultiAgentWarRoom() {
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '12px',
-        borderBottom: '1px solid #1e293b',
+        borderBottom: '1px solid var(--border-subtle)',
         paddingBottom: '16px',
         marginBottom: '20px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            background: 'linear-gradient(135deg, #a855f7 0%, #38bdf8 100%)',
-            color: '#000000',
+            background: 'linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-info) 100%)',
+            color: '#ffffff',
             padding: '6px',
             borderRadius: '8px',
             display: 'flex',
@@ -173,10 +173,10 @@ export default function MultiAgentWarRoom() {
             <Users size={18} strokeWidth={2.5} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f1f5f9' }}>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
               Multi-Agent Collaborative War Room
             </h3>
-            <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               Autonomous Peer-to-Peer Consensus Engine • 4 Specialized AI Agents
             </span>
           </div>
@@ -189,8 +189,8 @@ export default function MultiAgentWarRoom() {
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            background: isDeliberating ? '#1e293b' : '#38bdf8',
-            color: isDeliberating ? '#64748b' : '#000000',
+            background: isDeliberating ? 'var(--border-subtle)' : 'var(--accent-info)',
+            color: isDeliberating ? 'var(--text-dim)' : '#ffffff',
             border: 'none',
             padding: '8px 16px',
             borderRadius: '8px',
@@ -200,7 +200,7 @@ export default function MultiAgentWarRoom() {
             transition: 'all 0.15s ease',
           }}
         >
-          <Play size={13} fill={isDeliberating ? 'none' : '#000000'} />
+          <Play size={13} fill={isDeliberating ? 'none' : '#ffffff'} />
           <span>{isDeliberating ? 'Agents Deliberating...' : 'Trigger Multi-Agent Deliberation'}</span>
         </button>
       </div>
@@ -218,8 +218,8 @@ export default function MultiAgentWarRoom() {
             <div
               key={agent.id}
               style={{
-                background: '#101a30',
-                border: '1px solid #1e293b',
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '10px',
                 padding: '12px',
                 position: 'relative',
@@ -235,8 +235,8 @@ export default function MultiAgentWarRoom() {
                   <Icon size={14} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#f8fafc' }}>{agent.name}</div>
-                  <div style={{ fontSize: '10px', color: '#94a3b8' }}>{agent.role}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)' }}>{agent.name}</div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{agent.role}</div>
                 </div>
               </div>
               <div style={{
@@ -245,12 +245,12 @@ export default function MultiAgentWarRoom() {
                 gap: '4px',
                 fontSize: '9px',
                 fontWeight: 700,
-                color: '#22c55e',
-                background: 'rgba(34, 197, 94, 0.1)',
+                color: 'var(--accent-success)',
+                background: 'color-mix(in srgb, var(--accent-success) 10%, transparent)',
                 padding: '2px 6px',
                 borderRadius: '4px',
               }}>
-                <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: '#22c55e' }} />
+                <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: 'var(--accent-success)' }} />
                 <span>ONLINE & MONITORED</span>
               </div>
             </div>
@@ -260,8 +260,8 @@ export default function MultiAgentWarRoom() {
 
       {/* Policy Governance Sliders */}
       <div style={{
-        background: '#070b14',
-        border: '1px solid #1e293b',
+        background: 'var(--bg-subtle)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: '12px',
         padding: '16px',
         marginBottom: '20px',
@@ -271,8 +271,8 @@ export default function MultiAgentWarRoom() {
       }}>
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}>
-            <span style={{ color: '#94a3b8', fontWeight: 600 }}>Risk Tolerance Profile</span>
-            <strong style={{ color: '#38bdf8' }}>{riskTolerance < 40 ? 'Conservative' : riskTolerance < 70 ? 'Balanced' : 'Aggressive'} ({riskTolerance}%)</strong>
+            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Risk Tolerance Profile</span>
+            <strong style={{ color: 'var(--accent-info)' }}>{riskTolerance < 40 ? 'Conservative' : riskTolerance < 70 ? 'Balanced' : 'Aggressive'} ({riskTolerance}%)</strong>
           </div>
           <input
             type="range"
@@ -280,14 +280,14 @@ export default function MultiAgentWarRoom() {
             max="90"
             value={riskTolerance}
             onChange={(e) => setRiskTolerance(Number(e.target.value))}
-            style={{ width: '100%', accentColor: '#38bdf8' }}
+            style={{ width: '100%', accentColor: 'var(--accent-info)' }}
           />
         </div>
 
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}>
-            <span style={{ color: '#94a3b8', fontWeight: 600 }}>Autonomous Concession Ceiling</span>
-            <strong style={{ color: '#22c55e' }}>{maxConcession}% Max Margin</strong>
+            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Autonomous Concession Ceiling</span>
+            <strong style={{ color: 'var(--accent-success)' }}>{maxConcession}% Max Margin</strong>
           </div>
           <input
             type="range"
@@ -295,15 +295,15 @@ export default function MultiAgentWarRoom() {
             max="30"
             value={maxConcession}
             onChange={(e) => setMaxConcession(Number(e.target.value))}
-            style={{ width: '100%', accentColor: '#22c55e' }}
+            style={{ width: '100%', accentColor: 'var(--accent-success)' }}
           />
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
+          <div style={{ fontSize: '10px', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>
             Active Consensus State
           </div>
-          <div style={{ fontSize: '14px', fontWeight: 800, color: '#38bdf8', marginTop: '2px' }}>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-info)', marginTop: '2px' }}>
             {consensusDecision} ({consensusScore}%)
           </div>
         </div>
@@ -311,23 +311,23 @@ export default function MultiAgentWarRoom() {
 
       {/* Live Peer-to-Peer Agent Deliberation Feed */}
       <div style={{
-        background: '#070b14',
-        border: '1px solid #1e293b',
+        background: 'var(--bg-subtle)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: '10px',
         overflow: 'hidden',
       }}>
         <div style={{
           padding: '10px 14px',
-          background: '#0a0f1d',
-          borderBottom: '1px solid #1e293b',
+          background: 'var(--bg-subtle)',
+          borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}>
-          <span style={{ fontSize: '11px', fontWeight: 700, color: '#cbd5e1', letterSpacing: '0.5px' }}>
+          <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.5px' }}>
             PEER-TO-PEER AGENT CONSENSUS PROTOCOL
           </span>
-          <span style={{ fontSize: '10px', color: '#22c55e', fontWeight: 600 }}>
+          <span style={{ fontSize: '10px', color: 'var(--accent-success)', fontWeight: 600 }}>
             ✓ 4 Agents Connected & Synced
           </span>
         </div>
@@ -337,7 +337,7 @@ export default function MultiAgentWarRoom() {
             <div
               key={idx}
               style={{
-                background: '#101a30',
+                background: 'var(--bg-card)',
                 borderLeft: `3px solid ${log.color}`,
                 borderRadius: '6px',
                 padding: '10px 12px',
@@ -347,15 +347,15 @@ export default function MultiAgentWarRoom() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 700, color: log.color }}>{log.agent}</span>
-                <span style={{ fontSize: '10px', color: '#64748b' }}>[{log.time}] • Vote: <strong style={{ color: '#22c55e' }}>{log.vote}</strong></span>
+                <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>[{log.time}] • Vote: <strong style={{ color: 'var(--accent-success)' }}>{log.vote}</strong></span>
               </div>
-              <div style={{ color: '#cbd5e1' }}>{log.message}</div>
+              <div style={{ color: 'var(--text-muted)' }}>{log.message}</div>
             </div>
           ))}
 
           {isDeliberating && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontSize: '12px', padding: '6px' }}>
-              <span className="step-dot current" style={{ width: '6px', height: '6px', background: '#38bdf8', borderRadius: '50%' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-info)', fontSize: '12px', padding: '6px' }}>
+              <span className="step-dot current" style={{ width: '6px', height: '6px', background: 'var(--accent-info)', borderRadius: '50%' }} />
               <span>Agents reaching mathematical consensus on blockchain evidence...</span>
             </div>
           )}

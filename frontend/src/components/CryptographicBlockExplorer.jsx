@@ -109,13 +109,13 @@ export default function CryptographicBlockExplorer() {
 
   return (
     <div style={{
-      background: '#0d1527',
-      border: '1px solid #1e293b',
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-subtle)',
       borderRadius: '12px',
       padding: '16px',
-      color: '#f8fafc',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+      color: 'var(--text-main)',
+      fontFamily: 'inherit',
+      boxShadow: 'var(--shadow-sm)',
     }}>
       {/* Top Header & Tamper Sandbox Controls */}
       <div style={{
@@ -124,17 +124,17 @@ export default function CryptographicBlockExplorer() {
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '12px',
-        borderBottom: '1px solid #1e293b',
+        borderBottom: '1px solid var(--border-subtle)',
         paddingBottom: '14px',
         marginBottom: '16px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            background: tamperedIndex !== null ? 'rgba(239, 68, 68, 0.2)' : 'rgba(34, 197, 94, 0.2)',
-            color: tamperedIndex !== null ? '#ef4444' : '#22c55e',
+            background: tamperedIndex !== null ? 'color-mix(in srgb, var(--accent-blocked) 20%, transparent)' : 'color-mix(in srgb, var(--accent-success) 20%, transparent)',
+            color: tamperedIndex !== null ? 'var(--accent-blocked)' : 'var(--accent-success)',
             padding: '8px',
             borderRadius: '8px',
-            border: `1px solid ${tamperedIndex !== null ? '#ef4444' : '#22c55e'}`,
+            border: `1px solid ${tamperedIndex !== null ? 'var(--accent-blocked)' : 'var(--accent-success)'}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -142,10 +142,10 @@ export default function CryptographicBlockExplorer() {
             {tamperedIndex !== null ? <ShieldAlert size={20} /> : <ShieldCheck size={20} />}
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#f1f5f9' }}>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-main)' }}>
               SHA-256 Chained Cryptographic Ledger Explorer
             </h3>
-            <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               Canonical Audit Chain: {blocks.length} Blocks Verified • Strict Fail-Closed Architecture
             </span>
           </div>
@@ -160,7 +160,7 @@ export default function CryptographicBlockExplorer() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: '#ef4444',
+                background: 'var(--accent-blocked)',
                 color: '#ffffff',
                 border: 'none',
                 padding: '7px 12px',
@@ -183,8 +183,8 @@ export default function CryptographicBlockExplorer() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: '#22c55e',
-                color: '#000000',
+                background: 'var(--accent-success)',
+                color: '#ffffff',
                 border: 'none',
                 padding: '7px 12px',
                 borderRadius: '6px',
@@ -203,8 +203,8 @@ export default function CryptographicBlockExplorer() {
       {/* Alarm Banner if Tampered */}
       {tamperedIndex !== null && (
         <div style={{
-          background: 'rgba(239, 68, 68, 0.15)',
-          border: '1px solid #ef4444',
+          background: 'color-mix(in srgb, var(--accent-blocked) 15%, transparent)',
+          border: '1px solid var(--accent-blocked)',
           borderRadius: '8px',
           padding: '12px 14px',
           marginBottom: '16px',
@@ -217,7 +217,7 @@ export default function CryptographicBlockExplorer() {
             <div style={{ fontSize: '13px', fontWeight: 700, color: '#fca5a5' }}>
               CRITICAL CRYPTOGRAPHIC BREACH DETECTED AT BLOCK #{tamperedIndex}
             </div>
-            <div style={{ fontSize: '11px', color: '#f87171', marginTop: '2px' }}>
+            <div style={{ fontSize: '11px', color: 'var(--accent-blocked)', marginTop: '2px' }}>
               SHA-256 payload hash does not reconcile with downstream block previous_hash pointer. Downstream blocks broken.
               Automated recovery engine has automatically failed closed to protect merchant funds.
             </div>
@@ -244,19 +244,19 @@ export default function CryptographicBlockExplorer() {
               onClick={() => setSelectedBlock(block)}
               style={{
                 background: isAttacked
-                  ? 'rgba(239, 68, 68, 0.15)'
+                  ? 'color-mix(in srgb, var(--accent-blocked) 15%, transparent)'
                   : isBroken
-                  ? 'rgba(245, 158, 11, 0.1)'
+                  ? 'color-mix(in srgb, var(--accent-amber) 10%, transparent)'
                   : isSelected
-                  ? 'rgba(56, 189, 248, 0.15)'
-                  : '#101a30',
+                  ? 'color-mix(in srgb, var(--accent-info) 15%, transparent)'
+                  : 'var(--bg-card)',
                 border: isAttacked
-                  ? '2px solid #ef4444'
+                  ? '2px solid var(--accent-blocked)'
                   : isBroken
-                  ? '1px dashed #f59e0b'
+                  ? '1px dashed var(--accent-amber)'
                   : isSelected
-                  ? '1px solid #38bdf8'
-                  : '1px solid #1e293b',
+                  ? '1px solid var(--accent-info)'
+                  : '1px solid var(--border-subtle)',
                 borderRadius: '8px',
                 padding: '12px',
                 cursor: 'pointer',
@@ -268,7 +268,7 @@ export default function CryptographicBlockExplorer() {
                 <span style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: isAttacked ? '#ef4444' : isBroken ? '#f59e0b' : '#38bdf8',
+                  color: isAttacked ? 'var(--accent-blocked)' : isBroken ? 'var(--accent-amber)' : 'var(--accent-info)',
                 }}>
                   BLOCK #{block.index}
                 </span>
@@ -278,23 +278,23 @@ export default function CryptographicBlockExplorer() {
                   padding: '2px 6px',
                   borderRadius: '4px',
                   background: isAttacked
-                    ? 'rgba(239, 68, 68, 0.25)'
+                    ? 'color-mix(in srgb, var(--accent-blocked) 25%, transparent)'
                     : isBroken
-                    ? 'rgba(245, 158, 11, 0.25)'
-                    : 'rgba(34, 197, 94, 0.2)',
-                  color: isAttacked ? '#ef4444' : isBroken ? '#f59e0b' : '#22c55e',
+                    ? 'color-mix(in srgb, var(--accent-amber) 25%, transparent)'
+                    : 'color-mix(in srgb, var(--accent-success) 20%, transparent)',
+                  color: isAttacked ? 'var(--accent-blocked)' : isBroken ? 'var(--accent-amber)' : 'var(--accent-success)',
                 }}>
                   {block.status}
                 </span>
               </div>
 
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#f1f5f9' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>
                 {block.type}
               </div>
-              <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-                Ref: <strong style={{ color: '#cbd5e1' }}>{block.ref_id}</strong>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                Ref: <strong style={{ color: 'var(--text-muted)' }}>{block.ref_id}</strong>
               </div>
-              <div style={{ fontSize: '12px', fontWeight: 600, color: '#38bdf8', marginTop: '4px' }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent-info)', marginTop: '4px' }}>
                 ₹{(block.amount_minor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </div>
 
@@ -302,11 +302,11 @@ export default function CryptographicBlockExplorer() {
               <div style={{
                 marginTop: '8px',
                 padding: '6px',
-                background: '#070b14',
+                background: 'var(--bg-subtle)',
                 borderRadius: '4px',
                 fontSize: '9px',
                 fontFamily: 'monospace',
-                color: isAttacked ? '#f87171' : '#64748b',
+                color: isAttacked ? 'var(--accent-blocked)' : 'var(--text-dim)',
                 wordBreak: 'break-all',
               }}>
                 SHA-256: {block.block_hash.substring(0, 16)}...
@@ -319,8 +319,8 @@ export default function CryptographicBlockExplorer() {
       {/* Selected Block Detailed Inspector */}
       {selectedBlock && (
         <div style={{
-          background: '#070b14',
-          border: '1px solid #1e293b',
+          background: 'var(--bg-subtle)',
+          border: '1px solid var(--border-subtle)',
           borderRadius: '8px',
           padding: '12px 14px',
           fontSize: '11px',
@@ -331,34 +331,34 @@ export default function CryptographicBlockExplorer() {
             justifyContent: 'space-between',
             alignItems: 'center',
             marginBottom: '10px',
-            borderBottom: '1px solid #1e293b',
+            borderBottom: '1px solid var(--border-subtle)',
             paddingBottom: '8px',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-info)', fontWeight: 700 }}>
               <Hash size={14} />
               <span>BLOCK #{selectedBlock.index} CRYPTOGRAPHIC HEADER INSPECTOR</span>
             </div>
-            <span style={{ color: '#64748b' }}>{selectedBlock.timestamp}</span>
+            <span style={{ color: 'var(--text-dim)' }}>{selectedBlock.timestamp}</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '8px', lineHeight: 1.5 }}>
             <div>
-              <span style={{ color: '#64748b' }}>Previous Hash Pointer:</span>
-              <div style={{ color: '#cbd5e1', wordBreak: 'break-all' }}>{selectedBlock.prev_hash}</div>
+              <span style={{ color: 'var(--text-dim)' }}>Previous Hash Pointer:</span>
+              <div style={{ color: 'var(--text-muted)', wordBreak: 'break-all' }}>{selectedBlock.prev_hash}</div>
             </div>
             <div>
-              <span style={{ color: '#64748b' }}>Payload Canonical Hash:</span>
-              <div style={{ color: selectedBlock.status === 'TAMPER_DETECTED' ? '#ef4444' : '#22c55e', wordBreak: 'break-all' }}>
+              <span style={{ color: 'var(--text-dim)' }}>Payload Canonical Hash:</span>
+              <div style={{ color: selectedBlock.status === 'TAMPER_DETECTED' ? 'var(--accent-blocked)' : 'var(--accent-success)', wordBreak: 'break-all' }}>
                 {selectedBlock.payload_hash}
               </div>
             </div>
             <div>
-              <span style={{ color: '#64748b' }}>Sealed Block Hash (SHA-256):</span>
-              <div style={{ color: '#38bdf8', wordBreak: 'break-all' }}>{selectedBlock.block_hash}</div>
+              <span style={{ color: 'var(--text-dim)' }}>Sealed Block Hash (SHA-256):</span>
+              <div style={{ color: 'var(--accent-info)', wordBreak: 'break-all' }}>{selectedBlock.block_hash}</div>
             </div>
             <div>
-              <span style={{ color: '#64748b' }}>HMAC Guardrail State:</span>
-              <div style={{ color: '#22c55e' }}>Single-Use Nonce Enforced (Valid 10-Min TTL)</div>
+              <span style={{ color: 'var(--text-dim)' }}>HMAC Guardrail State:</span>
+              <div style={{ color: 'var(--accent-success)' }}>Single-Use Nonce Enforced (Valid 10-Min TTL)</div>
             </div>
           </div>
         </div>

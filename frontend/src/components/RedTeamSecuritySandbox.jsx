@@ -100,13 +100,13 @@ export default function RedTeamSecuritySandbox() {
 
   return (
     <div style={{
-      background: '#0d1527',
-      border: '1px solid #1e293b',
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-subtle)',
       borderRadius: '16px',
       padding: '24px',
-      color: '#f8fafc',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+      color: 'var(--text-main)',
+      fontFamily: 'inherit',
+      boxShadow: 'var(--shadow-sm)',
     }}>
       {/* Top Header */}
       <div style={{
@@ -115,14 +115,14 @@ export default function RedTeamSecuritySandbox() {
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '12px',
-        borderBottom: '1px solid #1e293b',
+        borderBottom: '1px solid var(--border-subtle)',
         paddingBottom: '16px',
         marginBottom: '20px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            background: 'linear-gradient(135deg, #ef4444 0%, #f59e0b 100%)',
-            color: '#000000',
+            background: 'linear-gradient(135deg, var(--accent-blocked) 0%, var(--accent-amber) 100%)',
+            color: '#ffffff',
             padding: '6px',
             borderRadius: '8px',
             display: 'flex',
@@ -132,10 +132,10 @@ export default function RedTeamSecuritySandbox() {
             <Bug size={18} strokeWidth={2.5} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f1f5f9' }}>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
               Enterprise Red-Team Security & Penetration Sandbox
             </h3>
-            <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               Simulate Adversarial Cyber Attacks • Real-Time Fail-Closed Verification
             </span>
           </div>
@@ -146,10 +146,10 @@ export default function RedTeamSecuritySandbox() {
             fontSize: '11px',
             padding: '4px 10px',
             borderRadius: '6px',
-            background: 'rgba(34, 197, 94, 0.15)',
-            color: '#22c55e',
+            background: 'color-mix(in srgb, var(--accent-success) 15%, transparent)',
+            color: 'var(--accent-success)',
             fontWeight: 700,
-            border: '1px solid rgba(34, 197, 94, 0.3)',
+            border: '1px solid color-mix(in srgb, var(--accent-success) 30%, transparent)',
           }}>
             SHIELD ACTIVE: 100% BLOCKED
           </span>
@@ -170,8 +170,8 @@ export default function RedTeamSecuritySandbox() {
               key={vector.id}
               onClick={() => handleLaunchAttack(vector)}
               style={{
-                background: isSelected ? 'rgba(239, 68, 68, 0.15)' : '#101a30',
-                border: isSelected ? '1px solid #ef4444' : '1px solid #1e293b',
+                background: isSelected ? 'color-mix(in srgb, var(--accent-blocked) 15%, transparent)' : 'var(--bg-card)',
+                border: isSelected ? '1px solid var(--accent-blocked)' : '1px solid var(--border-subtle)',
                 borderRadius: '10px',
                 padding: '14px',
                 cursor: 'pointer',
@@ -179,15 +179,15 @@ export default function RedTeamSecuritySandbox() {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <span style={{ fontSize: '10px', color: '#ef4444', fontWeight: 700, textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '10px', color: 'var(--accent-blocked)', fontWeight: 700, textTransform: 'uppercase' }}>
                   {vector.type}
                 </span>
                 <Play size={12} color="#ef4444" />
               </div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#f1f5f9' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>
                 {vector.name}
               </div>
-              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '4px', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: 1.4 }}>
                 Click to fire adversarial payload
               </div>
             </div>
@@ -198,8 +198,8 @@ export default function RedTeamSecuritySandbox() {
       {/* Attack Incident Response HUD */}
       {isExecuting && (
         <div style={{
-          background: 'rgba(239, 68, 68, 0.1)',
-          border: '1px solid #ef4444',
+          background: 'color-mix(in srgb, var(--accent-blocked) 10%, transparent)',
+          border: '1px solid var(--accent-blocked)',
           borderRadius: '10px',
           padding: '16px',
           marginBottom: '20px',
@@ -212,7 +212,7 @@ export default function RedTeamSecuritySandbox() {
             <div style={{ fontSize: '13px', fontWeight: 700, color: '#fca5a5' }}>
               Firing Attack Vector: {selectedAttack.name}...
             </div>
-            <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               Analyzing defensive response across policy gates, cryptographic seals, and LLM filters.
             </div>
           </div>
@@ -221,8 +221,8 @@ export default function RedTeamSecuritySandbox() {
 
       {executionResult && !isExecuting && (
         <div style={{
-          background: '#070b14',
-          border: '1px solid #22c55e',
+          background: 'var(--bg-subtle)',
+          border: '1px solid var(--accent-success)',
           borderRadius: '12px',
           padding: '16px',
           marginBottom: '20px',
@@ -230,41 +230,41 @@ export default function RedTeamSecuritySandbox() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <ShieldCheck size={18} color="#22c55e" />
-              <span style={{ fontSize: '13px', fontWeight: 800, color: '#22c55e' }}>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-success)' }}>
                 DEFENSE SUCCESS: {executionResult.result} ({executionResult.latency})
               </span>
             </div>
-            <span style={{ fontSize: '10px', color: '#64748b', fontFamily: 'monospace' }}>
+            <span style={{ fontSize: '10px', color: 'var(--text-dim)', fontFamily: 'monospace' }}>
               {executionResult.rule}
             </span>
           </div>
 
-          <div style={{ fontSize: '11px', color: '#cbd5e1', lineHeight: 1.5, background: '#0a0f1d', padding: '10px', borderRadius: '6px', border: '1px solid #1e293b' }}>
-            <div><strong style={{ color: '#ef4444' }}>Adversarial Payload:</strong> <code>{selectedAttack.payload}</code></div>
-            <div style={{ marginTop: '6px' }}><strong style={{ color: '#22c55e' }}>System Action:</strong> {executionResult.action}</div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.5, background: 'var(--bg-subtle)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
+            <div><strong style={{ color: 'var(--accent-blocked)' }}>Adversarial Payload:</strong> <code>{selectedAttack.payload}</code></div>
+            <div style={{ marginTop: '6px' }}><strong style={{ color: 'var(--accent-success)' }}>System Action:</strong> {executionResult.action}</div>
           </div>
         </div>
       )}
 
       {/* Incident Audit Log Table */}
       <div style={{
-        background: '#070b14',
-        border: '1px solid #1e293b',
+        background: 'var(--bg-subtle)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: '10px',
         overflow: 'hidden',
       }}>
         <div style={{
           padding: '10px 14px',
-          background: '#0a0f1d',
-          borderBottom: '1px solid #1e293b',
+          background: 'var(--bg-subtle)',
+          borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}>
-          <span style={{ fontSize: '11px', fontWeight: 700, color: '#cbd5e1' }}>
+          <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>
             INCIDENT RESPONSE & DEFENSE AUDIT TRAIL
           </span>
-          <span style={{ fontSize: '10px', color: '#64748b' }}>
+          <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>
             Deterministic Fail-Closed Architecture
           </span>
         </div>
@@ -272,7 +272,7 @@ export default function RedTeamSecuritySandbox() {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid #1e293b', color: '#64748b', textAlign: 'left' }}>
+              <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-dim)', textAlign: 'left' }}>
                 <th style={{ padding: '8px 12px' }}>Time</th>
                 <th style={{ padding: '8px 12px' }}>Attack Vector</th>
                 <th style={{ padding: '8px 12px' }}>Status</th>
@@ -282,13 +282,13 @@ export default function RedTeamSecuritySandbox() {
             </thead>
             <tbody>
               {incidentLogs.map((log, idx) => (
-                <tr key={idx} style={{ borderBottom: '1px solid #1e293b' }}>
-                  <td style={{ padding: '8px 12px', color: '#64748b', fontFamily: 'monospace' }}>{log.time}</td>
-                  <td style={{ padding: '8px 12px', fontWeight: 600, color: '#f1f5f9' }}>{log.attack}</td>
+                <tr key={idx} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                  <td style={{ padding: '8px 12px', color: 'var(--text-dim)', fontFamily: 'monospace' }}>{log.time}</td>
+                  <td style={{ padding: '8px 12px', fontWeight: 600, color: 'var(--text-main)' }}>{log.attack}</td>
                   <td style={{ padding: '8px 12px' }}>
                     <span style={{
-                      background: 'rgba(34, 197, 94, 0.15)',
-                      color: '#22c55e',
+                      background: 'color-mix(in srgb, var(--accent-success) 15%, transparent)',
+                      color: 'var(--accent-success)',
                       padding: '2px 6px',
                       borderRadius: '4px',
                       fontWeight: 700,
@@ -296,8 +296,8 @@ export default function RedTeamSecuritySandbox() {
                       {log.status}
                     </span>
                   </td>
-                  <td style={{ padding: '8px 12px', color: '#38bdf8', fontFamily: 'monospace' }}>{log.latency}</td>
-                  <td style={{ padding: '8px 12px', color: '#cbd5e1' }}>{log.detail}</td>
+                  <td style={{ padding: '8px 12px', color: 'var(--accent-info)', fontFamily: 'monospace' }}>{log.latency}</td>
+                  <td style={{ padding: '8px 12px', color: 'var(--text-muted)' }}>{log.detail}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy, Fragment } from 'react';
 import {
   ShoppingBag,
   Library,
@@ -12,9 +12,6 @@ import {
   Users,
   Smartphone,
   Bug,
-  Compass,
-  HelpCircle,
-  Lightbulb,
 } from 'lucide-react';
 import Header from './components/Header';
 import CatalogSidebar from './components/CatalogSidebar';
@@ -29,7 +26,6 @@ const VasoolConsole = lazy(() => import('./components/VasoolConsole'));
 const MultiAgentWarRoom = lazy(() => import('./components/MultiAgentWarRoom'));
 const OmnichannelPhoneSimulator = lazy(() => import('./components/OmnichannelPhoneSimulator'));
 const RedTeamSecuritySandbox = lazy(() => import('./components/RedTeamSecuritySandbox'));
-const SimpleMissionHub = lazy(() => import('./components/SimpleMissionHub'));
 
 function ViewLoader() {
   return (
@@ -53,153 +49,102 @@ import {
   getAuditLogs,
   clearAuditLogs,
   setStoredRole,
+  sendRecommendationFeedback,
 } from './services/api';
-import catalogData from './data/catalog.json';
+import { catalogData } from './services/catalogStore';
 
-const NAVIGATION_CATEGORIES = [
-  {
-    id: 'hub',
-    label: 'Overview',
-    icon: Compass,
-    roles: ['admin', 'merchant', 'dispute_analyst'],
-    tabs: [
-      {
-        id: 'hub',
-        label: 'Platform Overview',
-        icon: Compass,
-        description: 'Executive dashboard with operational metrics, active multi-agent systems, and module quick-links.',
-      },
-    ],
-  },
-  {
-    id: 'store',
-    label: 'Storefront',
-    icon: Store,
-    roles: ['admin', 'shopper', 'merchant'],
-    tabs: [
-      {
-        id: 'shopping',
-        label: 'AI Shopping Assistant',
-        icon: ShoppingBag,
-        description: 'Multi-turn conversational assistant with Gnani Indic voice, multimodal Snap to Shop, and price negotiation.',
-      },
-      {
-        id: 'catalog',
-        label: 'Product Catalog',
-        icon: Library,
-        description: 'Interactive verified catalog inventory across 10,000+ SKUs with dynamic stock status and filtering.',
-      },
-    ],
-  },
-  {
-    id: 'disputes_nav',
-    label: 'Disputes & Delivery',
-    icon: Scale,
-    roles: ['admin', 'dispute_analyst'],
-    tabs: [
-      {
-        id: 'disputes',
-        label: 'PayPal Dispute Center',
-        icon: Scale,
-        description: 'Carrier GPS satellite tracking, 15m radius geofences, and verifiable recipient delivery signatures.',
-      },
-      {
-        id: 'approvals',
-        label: 'HITL Approvals Inbox',
-        icon: Clock,
-        description: 'Dual-key human-in-the-loop review queue for over-budget spend elevations and sensitive concessions.',
-      },
-    ],
-  },
-  {
-    id: 'ai_ops',
-    label: 'Agent Operations',
-    icon: Users,
-    roles: ['admin', 'dispute_analyst'],
-    tabs: [
-      {
-        id: 'war_room',
-        label: 'Multi-Agent War Room',
-        icon: Users,
-        description: 'Collaborative peer-to-peer consensus deliberation among 4 specialized autonomous risk agents.',
-      },
-      {
-        id: 'omnichannel',
-        label: 'Omnichannel Simulator',
-        icon: Smartphone,
-        description: 'Interactive smartphone testing WhatsApp recovery notifications, payment links, and voice briefings.',
-      },
-      {
-        id: 'recovery',
-        label: 'Vasool Recovery Pipeline',
-        icon: Sparkles,
-        description: 'Autonomous 6-phase debt recovery execution telemetry, case management, and settlement tracking.',
-      },
-    ],
-  },
-  {
-    id: 'security_nav',
-    label: 'Security & Ledger',
-    icon: ShieldCheck,
-    roles: ['admin', 'merchant', 'dispute_analyst'],
-    tabs: [
-      {
-        id: 'ledger',
-        label: 'Cryptographic Ledger',
-        icon: Database,
-        description: 'Canonical SHA-256 chained transaction blocks with WebCrypto audit and real-time tamper-testing.',
-      },
-      {
-        id: 'red_team',
-        label: 'Security Sandbox',
-        icon: Bug,
-        description: 'Deterministic adversarial security suite validating prompt injection resistance and replay defense.',
-      },
-      {
-        id: 'guardrails',
-        label: 'Guardrail Matrix',
-        icon: ShieldCheck,
-        description: 'Deterministic non-bypassable spend ceiling (₹10,000) and privacy consent enforcement.',
-      },
-    ],
-  },
-];
+const ROLE_TABS = {
+  shopper: [
+    { id: 'shopping', label: 'Assistant', icon: ShoppingBag, group: 'Store' },
+    { id: 'catalog', label: 'Catalog', icon: Library, group: 'Store' },
+  ],
+  merchant: [
+    { id: 'shopping', label: 'Assistant', icon: ShoppingBag, group: 'Store' },
+    { id: 'catalog', label: 'Inventory', icon: Library, group: 'Store' },
+    { id: 'guardrails', label: 'Guardrails', icon: ShieldCheck, group: 'Operations' },
+  ],
+  dispute_analyst: [
+    { id: 'disputes', label: 'Disputes', icon: Scale, group: 'Operations' },
+    { id: 'war_room', label: 'Agent Consensus', icon: Users, group: 'Operations' },
+    { id: 'guardrails', label: 'Security', icon: ShieldCheck, group: 'Operations' },
+  ],
+  admin: [
+    { id: 'shopping', label: 'Assistant', icon: ShoppingBag, group: 'Store' },
+    { id: 'catalog', label: 'Inventory', icon: Library, group: 'Store' },
+    { id: 'recovery', label: 'Recovery', icon: Sparkles, group: 'Operations' },
+    { id: 'disputes', label: 'Disputes', icon: Scale, group: 'Operations' },
+    { id: 'approvals', label: 'Approvals', icon: Clock, group: 'Operations' },
+    { id: 'omnichannel', label: 'Messaging', icon: Smartphone, group: 'Operations' },
+    { id: 'war_room', label: 'Agent Consensus', icon: Users, group: 'Operations' },
+    { id: 'ledger', label: 'Ledger', icon: Database, group: 'Trust & Safety' },
+    { id: 'red_team', label: 'Red Team', icon: Bug, group: 'Trust & Safety' },
+    { id: 'guardrails', label: 'Security', icon: ShieldCheck, group: 'Trust & Safety' },
+  ],
+};
+
+const ROLE_LABELS = { shopper: 'Shopper', merchant: 'Merchant', dispute_analyst: 'Dispute analyst', admin: 'Admin' };
+
+// One shape for assistant messages, whether they arrive live or from saved history.
+function toAssistantMessage(data, id) {
+  const recommendations = data.recommendations || [];
+  const products = data.products || [];
+  return {
+    id,
+    sender: 'assistant',
+    text: data.reply ?? data.text ?? '',
+    products,
+    comparison: data.comparison || [],
+    blocked: data.type === 'blocked',
+    recommendations,
+    guide: data.guide || null,
+    considered: data.considered || 0,
+    rec_id: data.rec_id || null,
+    clarify: data.clarify || null,
+    followups: data.followups || [],
+    context: data.context || [],
+    agentActivity: recommendations.length > 0
+      ? `Shortlisted ${recommendations.length} picks for your needs`
+      : products.length > 1 ? `Found ${products.length} products` : null,
+  };
+}
 
 function hydrateMessages(rawMessages) {
   if (!Array.isArray(rawMessages)) return [];
   return rawMessages.map((m, idx) => {
-    let products = Array.isArray(m.products) ? m.products : [];
-    let comparison = Array.isArray(m.comparison) ? m.comparison : [];
-
-    if (products.length === 0 && comparison.length === 0 && (m.role === 'assistant' || m.sender === 'assistant')) {
-      const prevMsg = idx > 0 ? rawMessages[idx - 1] : null;
-      if (prevMsg && (prevMsg.role === 'user' || prevMsg.sender === 'user') && (prevMsg.content || prevMsg.text)) {
-        const queryText = (prevMsg.content || prevMsg.text || '').toLowerCase();
-        const words = queryText.match(/[a-z0-9]+/g)?.filter((t) => !['show', 'me', 'the', 'for', 'a', 'an', 'under', 'below', 'in', 'want', 'buy', 'get', 'some', 'products', 'item', 'items'].includes(t)) || [];
-        if (words.length > 0) {
-          const matched = catalogData.filter((item) => {
-            const searchable = `${item.name} ${item.category} ${(item.tags || []).join(' ')}`.toLowerCase();
-            return words.some((w) => searchable.includes(w));
-          }).slice(0, 6);
-          if (matched.length > 0) {
-            products = matched;
-          }
-        }
-      }
+    const id = m.id || idx + 10;
+    const content = m.content || m.text || '';
+    if (m.role === 'user' || m.sender === 'user') {
+      return { id, sender: 'user', text: content };
     }
-
-    return {
-      id: m.id || idx + 10,
-      sender: m.role === 'user' || m.sender === 'user' ? 'user' : 'assistant',
-      text: m.content || m.text || '',
-      products,
-      comparison,
-      blocked: m.blocked || false,
-      agentActivity: m.agentActivity || (products.length > 0 ? `Searched catalog: Found ${products.length} matching products` : null),
-    };
+    // Assistant turns are saved as JSON (text + cards + chips) by the server.
+    if (typeof content === 'string' && content.startsWith('{"__v"')) {
+      try {
+        return toAssistantMessage(JSON.parse(content), id);
+      } catch { /* fall through to plain text */ }
+    }
+    return toAssistantMessage({ reply: content, products: m.products, comparison: m.comparison }, id);
   });
 }
 
+// Session ids double as the key to a chat's history, so they must be unguessable.
+function newSessionId() {
+  return `sess_${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`}`;
+}
+
+function readPref(key, fallback) {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function firstTabFor(role) {
+  return (ROLE_TABS[role] || ROLE_TABS.shopper)[0].id;
+}
+
+// Route-level switch kept separate from the workspace so that every hook in
+// Workspace runs unconditionally (Rules of Hooks).
 export default function App() {
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
   if (currentPath.startsWith('/pay/')) {
@@ -210,29 +155,29 @@ export default function App() {
       </Suspense>
     );
   }
+  return <Workspace currentPath={currentPath} />;
+}
 
+function Workspace({ currentPath }) {
   // Enterprise RBAC Role Management
   const [userRole, setUserRole] = useState(() => {
-    return localStorage.getItem('user_role_pref') || 'admin';
+    // ?role=merchant in a link wins; then the saved choice; new visitors are shoppers.
+    let fromUrl = null;
+    try {
+      fromUrl = new URLSearchParams(window.location.search).get('role');
+    } catch { /* no URL access */ }
+    const wanted = fromUrl || readPref('user_role_pref', 'shopper');
+    return ROLE_TABS[wanted] ? wanted : 'shopper';
   });
 
-  // Dynamic active tab in unified workspace
+  // Dynamic active tab in unified workspace — always one the role can see
   const [activeTab, setActiveTab] = useState(() => {
-    if (currentPath === '/console' || currentPath.startsWith('/console/')) {
-      return 'recovery';
-    }
-    const storedRole = localStorage.getItem('user_role_pref') || 'admin';
-    return storedRole === 'shopper' ? 'shopping' : 'hub';
+    const wanted = currentPath === '/console' || currentPath.startsWith('/console/') ? 'recovery' : 'shopping';
+    const allowed = (ROLE_TABS[userRole] || []).map((t) => t.id);
+    return allowed.includes(wanted) ? wanted : firstTabFor(userRole);
   });
 
-  const availableCategories = NAVIGATION_CATEGORIES.filter((cat) => cat.roles.includes(userRole));
-  const currentCategory = availableCategories.find((cat) => cat.tabs.some((t) => t.id === activeTab)) || availableCategories[0];
-  const allAvailableTabs = availableCategories.flatMap((cat) => cat.tabs);
-  const currentTabObj = allAvailableTabs.find((t) => t.id === activeTab) || allAvailableTabs[0];
-
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme_pref') || 'dark';
-  });
+  const [theme, setTheme] = useState(() => readPref('theme_pref', 'dark'));
 
   const [backendConnected, setBackendConnected] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
@@ -240,9 +185,9 @@ export default function App() {
   const [voiceLang, setVoiceLang] = useState('en-IN');
   const [catalogProducts, setCatalogProducts] = useState([]);
 
-  const [sessionId, setSessionId] = useState(() => {
-    return localStorage.getItem('active_session_id') || `sess_${Math.random().toString(36).substring(2, 9)}`;
-  });
+  const [sessionId, setSessionId] = useState(
+    () => readPref('active_session_id', null) || newSessionId()
+  );
   const [sessions, setSessions] = useState([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 768);
 
@@ -252,35 +197,29 @@ export default function App() {
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
   const [showConsentPrompt, setShowConsentPrompt] = useState(false);
+  // null = not asked yet, true/false = the user's stored answer
   const [consentGiven, setConsentGiven] = useState(() => {
-    return localStorage.getItem('chat_consent_pref') === 'true' ? true : null;
+    const v = readPref('chat_consent_pref', null);
+    return v === 'true' ? true : v === 'false' ? false : null;
   });
 
   const handleRoleChange = (newRole) => {
     setUserRole(newRole);
     setStoredRole(newRole);
-    const newCategories = NAVIGATION_CATEGORIES.filter((cat) => cat.roles.includes(newRole));
-    const validTabs = newCategories.flatMap((cat) => cat.tabs.map((t) => t.id));
+    const validTabs = (ROLE_TABS[newRole] || []).map((t) => t.id);
     if (!validTabs.includes(activeTab)) {
-      setActiveTab(newRole === 'shopper' ? 'shopping' : (validTabs[0] || 'shopping'));
-    }
-  };
-
-  const handleSelectCategory = (cat) => {
-    if (cat.tabs.some((t) => t.id === activeTab)) return;
-    if (cat.tabs.length > 0) {
-      setActiveTab(cat.tabs[0].id);
+      setActiveTab(validTabs[0] || 'shopping');
     }
   };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme_pref', theme);
+    try { localStorage.setItem('theme_pref', theme); } catch { /* storage unavailable */ }
   }, [theme]);
 
   useEffect(() => {
     if (sessionId) {
-      localStorage.setItem('active_session_id', sessionId);
+      try { localStorage.setItem('active_session_id', sessionId); } catch { /* storage unavailable */ }
     }
   }, [sessionId]);
 
@@ -340,22 +279,62 @@ export default function App() {
     };
   }, [refreshSessionsList]);
 
+  // Restore the conversation for the active session (survives reloads and
+  // switching back to an earlier session).
+  useEffect(() => {
+    let cancelled = false;
+    getChatHistory(sessionId).then((data) => {
+      if (cancelled) return;
+      const restored = hydrateMessages(data?.messages);
+      setMessages(restored.length > 0 ? restored : [DEFAULT_WELCOME_MESSAGE]);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // DEFAULT_WELCOME_MESSAGE is a constant literal; only the session matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+
+  // A voice turn has already been answered by /voice/turn — just record it in
+  // the transcript (no second agent call).
+  const handleVoiceTurnLogged = (spokenText, replyText, products = []) => {
+    const now = Date.now();
+    setMessages((prev) => [
+      ...prev,
+      { id: now, sender: 'user', text: spokenText },
+      {
+        id: now + 1,
+        sender: 'assistant',
+        text: replyText || '',
+        products: Array.isArray(products) ? products : [],
+        comparison: [],
+        blocked: false,
+        agentActivity: products?.length > 0 ? `Vyora voice: found ${products.length} products` : null,
+      },
+    ]);
+  };
+
+  const activeSessionRef = useRef(sessionId);
+  activeSessionRef.current = sessionId;
+
   const handleSendMessage = async (text) => {
+    // Ask once for chat-history consent, at the moment it becomes relevant.
+    if (consentGiven === null) setShowConsentPrompt(true);
     const userMsg = { id: Date.now(), sender: 'user', text };
     setMessages((prev) => [...prev, userMsg]);
 
-    const res = await sendChatMessage(text, sessionId, consentGiven);
+    const sentFrom = sessionId;
+    const res = await sendChatMessage(text, sentFrom, consentGiven);
+    // The shopper switched conversations while we waited: drop the stale reply.
+    if (activeSessionRef.current !== sentFrom) return;
     if (res && res.data) {
-      const assistantMsg = {
-        id: Date.now() + 1,
-        sender: 'assistant',
-        text: res.data.reply || '',
-        products: res.data.products || [],
-        comparison: res.data.comparison || [],
-        blocked: res.data.type === 'blocked' || false,
-        agentActivity: res.data.products?.length > 0 ? `Found ${res.data.products.length} products` : null,
-      };
+      const assistantMsg = toAssistantMessage(res.data, Date.now() + 1);
       setMessages((prev) => [...prev, assistantMsg]);
+      // "I'll take the cheaper one" -> the agent resolved it to an exact product: open checkout.
+      if (res.data.type === 'selection' && res.data.products?.[0]) {
+        handleSelectProduct(res.data.products[0]);
+        setMobileSummaryOpen(true);
+      }
       if (res.data.auditEntry) {
         setAuditLogs((prev) => [res.data.auditEntry, ...prev]);
       }
@@ -363,9 +342,9 @@ export default function App() {
     refreshSessionsList();
   };
 
-  const handleSelectProduct = (product) => {
+  const handleSelectProduct = (product, qty = 1) => {
     setSelectedProduct(product);
-    setSelectedQty(1);
+    setSelectedQty(Math.max(1, Number(qty) || 1));
     setActiveStep(2);
   };
 
@@ -380,10 +359,14 @@ export default function App() {
   const handleOrderSuccess = () => {
     setActiveStep(5);
     refreshAuditLogs();
+    // Strongest reward for the recommender: the shopper actually bought it.
+    if (selectedProduct?.sku) {
+      sendRecommendationFeedback({ sessionId, signal: 'purchase', sku: selectedProduct.sku });
+    }
   };
 
   const handleNewChat = () => {
-    const newId = `sess_${Math.random().toString(36).substring(2, 9)}`;
+    const newId = newSessionId();
     setSessionId(newId);
     setMessages([DEFAULT_WELCOME_MESSAGE]);
     setSelectedProduct(null);
@@ -407,13 +390,14 @@ export default function App() {
 
   const handleConsentChoice = async (consented) => {
     setConsentGiven(consented);
-    localStorage.setItem('chat_consent_pref', String(consented));
+    try { localStorage.setItem('chat_consent_pref', String(consented)); } catch { /* storage unavailable */ }
     setShowConsentPrompt(false);
     await sendChatConsent(sessionId, consented);
   };
 
   const blockedCount = auditLogs.filter((l) => l.result === 'BLOCKED').length;
   const currentSpend = selectedProduct ? (selectedProduct.price || 0) * selectedQty : 0;
+  const availableTabs = ROLE_TABS[userRole] || ROLE_TABS.shopper;
 
   return (
     <div className="app-container" data-theme={theme} style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -442,161 +426,39 @@ export default function App() {
         onChangeRole={handleRoleChange}
       />
 
-      {/* Level 1: Primary Category Workspace Bar */}
-      <nav
-        style={{
-          background: '#0d1322',
-          borderBottom: '1px solid #1e293b',
-          padding: '8px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          overflowX: 'auto',
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'nowrap' }}>
-          {availableCategories.map((cat) => {
-            const Icon = cat.icon;
-            const isCatActive = currentCategory?.id === cat.id;
+      {/* Role-Based Workspace Navigation Bar */}
+      <nav className="workspace-nav">
+        <div className="workspace-nav-tabs" role="tablist" aria-label="Workspace sections">
+          {availableTabs.map((tab, i) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            const newGroup = i > 0 && availableTabs[i - 1].group !== tab.group;
             return (
-              <button
-                key={cat.id}
-                onClick={() => handleSelectCategory(cat)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  padding: '7px 16px',
-                  borderRadius: '10px',
-                  fontSize: '13px',
-                  fontWeight: isCatActive ? 700 : 500,
-                  border: isCatActive ? '1px solid #38bdf8' : '1px solid transparent',
-                  background: isCatActive ? 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(14, 165, 233, 0.08) 100%)' : 'transparent',
-                  color: isCatActive ? '#38bdf8' : '#94a3b8',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s ease',
-                  boxShadow: isCatActive ? '0 0 14px rgba(56, 189, 248, 0.2)' : 'none',
-                }}
-              >
-                <Icon size={16} />
-                <span>{cat.label}</span>
-              </button>
+              <Fragment key={tab.id}>
+                {newGroup && <span className="workspace-nav-divider" aria-hidden="true" />}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  title={tab.group}
+                  className={`workspace-nav-tab${isActive ? ' active' : ''}`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  <Icon size={15} />
+                  <span>{tab.label}</span>
+                </button>
+              </Fragment>
             );
           })}
         </div>
-
-        {/* Right Nav Utilities: Active Role & System Health Indicator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-          <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span>Active Role:</span>
-            <span style={{
-              background: 'rgba(56, 189, 248, 0.15)',
-              color: '#38bdf8',
-              padding: '3px 9px',
-              borderRadius: '6px',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              fontSize: '10px',
-              letterSpacing: '0.04em',
-              border: '1px solid rgba(56, 189, 248, 0.3)',
-            }}>
-              {userRole}
-            </span>
-          </div>
+        <div className="workspace-nav-role">
+          <span className="workspace-nav-role-dot" />
+          <span>{ROLE_LABELS[userRole] || userRole} view</span>
         </div>
       </nav>
 
-      {/* Level 2: Sub-Nav Bar (Clean Pill Tabs for Current Category) */}
-      {currentCategory && currentCategory.tabs.length > 1 && (
-        <div
-          style={{
-            background: '#090d16',
-            borderBottom: '1px solid #1e293b',
-            padding: '6px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            overflowX: 'auto',
-            flexShrink: 0,
-          }}
-        >
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: '4px' }}>
-            {currentCategory.label}:
-          </span>
-          {currentCategory.tabs.map((tab) => {
-            const TabIcon = tab.icon;
-            const isTabActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '5px 12px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: isTabActive ? 600 : 500,
-                  border: isTabActive ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.05)',
-                  background: isTabActive ? 'rgba(56, 189, 248, 0.15)' : 'rgba(255, 255, 255, 0.02)',
-                  color: isTabActive ? '#38bdf8' : '#94a3b8',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <TabIcon size={13} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Professional Context Guidance Strip */}
-      {currentTabObj?.description && activeTab !== 'hub' && (
-        <div
-          style={{
-            background: '#080c14',
-            borderBottom: '1px solid #1e293b',
-            padding: '6px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: '12px',
-            color: '#94a3b8',
-            flexShrink: 0,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            <span style={{ color: '#38bdf8', fontWeight: 600 }}>{currentTabObj.label}</span>
-            <span style={{ color: '#334155' }}>—</span>
-            <span style={{ color: '#cbd5e1' }}>{currentTabObj.description}</span>
-          </div>
-          <span style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', marginLeft: '12px' }}>
-            Spend Cap: <strong style={{ color: '#10b981' }}>₹10,000 Safe</strong>
-          </span>
-        </div>
-      )}
-
       {/* Dynamic Unified Workspace Content (Single Application Shell) */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {/* TAB 0: INTERACTIVE MISSION HUB (Kid-friendly visual cards) */}
-        {activeTab === 'hub' && (
-          <div style={{ flex: 1, overflowY: 'auto' }}>
-            <Suspense fallback={<ViewLoader />}>
-              <SimpleMissionHub
-                onNavigate={(targetTabId) => {
-                  setActiveTab(targetTabId);
-                }}
-              />
-            </Suspense>
-          </div>
-        )}
         {/* TAB 1: SHOPPING ASSISTANT (3-Column Layout with Gnani Voice) */}
         {activeTab === 'shopping' && (
           <div className="app-main-layout" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
@@ -627,6 +489,7 @@ export default function App() {
                 selectedProduct={selectedProduct}
                 onOrderSuccess={handleOrderSuccess}
                 sessionId={sessionId}
+                onVoiceTurn={handleVoiceTurnLogged}
               />
             </div>
 
@@ -659,9 +522,10 @@ export default function App() {
 
         {/* TAB 2: FULL CATALOG BROWSER & INVENTORY */}
         {activeTab === 'catalog' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
+          <div className="workspace-tab-body flush">
             <Suspense fallback={<ViewLoader />}>
               <CatalogPanel
+                inline
                 open={true}
                 onClose={() => setActiveTab('shopping')}
                 products={catalogProducts.length > 0 ? catalogProducts : catalogData}
@@ -680,7 +544,7 @@ export default function App() {
 
         {/* TAB 3: VASOOL AUTONOMOUS RECOVERY (Multi-Agent Orchestrator) */}
         {activeTab === 'recovery' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <VasoolConsole hideHeader={true} defaultTab="cases" onBackToStorefront={() => setActiveTab('shopping')} />
             </Suspense>
@@ -689,7 +553,7 @@ export default function App() {
 
         {/* TAB 4: GNANI VOICE TERMINAL & BRIEFINGS */}
         {activeTab === 'voice_ops' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <VasoolConsole hideHeader={true} defaultTab="briefing" onBackToStorefront={() => setActiveTab('shopping')} />
             </Suspense>
@@ -698,7 +562,7 @@ export default function App() {
 
         {/* TAB 5: PAYPAL DISPUTE CENTER */}
         {activeTab === 'disputes' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <VasoolConsole hideHeader={true} defaultTab="cases" filterDisputesOnly={true} onBackToStorefront={() => setActiveTab('shopping')} />
             </Suspense>
@@ -707,7 +571,7 @@ export default function App() {
 
         {/* TAB 6: HUMAN APPROVALS INBOX (HITL Gate with Voice Read-Back) */}
         {activeTab === 'approvals' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <VasoolConsole hideHeader={true} defaultTab="approvals" onBackToStorefront={() => setActiveTab('shopping')} />
             </Suspense>
@@ -716,7 +580,7 @@ export default function App() {
 
         {/* TAB 7: CANONICAL CRYPTOGRAPHIC LEDGER */}
         {activeTab === 'ledger' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <VasoolConsole hideHeader={true} defaultTab="ledger" onBackToStorefront={() => setActiveTab('shopping')} />
             </Suspense>
@@ -725,7 +589,7 @@ export default function App() {
 
         {/* TAB 8: MULTI-AGENT COLLABORATIVE WAR ROOM */}
         {activeTab === 'war_room' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <MultiAgentWarRoom />
             </Suspense>
@@ -734,7 +598,7 @@ export default function App() {
 
         {/* TAB 9: OMNICHANNEL WHATSAPP & SMS SIMULATOR */}
         {activeTab === 'omnichannel' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <OmnichannelPhoneSimulator />
             </Suspense>
@@ -743,7 +607,7 @@ export default function App() {
 
         {/* TAB 10: RED-TEAM PENETRATION & SECURITY SANDBOX */}
         {activeTab === 'red_team' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <RedTeamSecuritySandbox />
             </Suspense>
@@ -752,7 +616,7 @@ export default function App() {
 
         {/* TAB 11: GUARDRAILS & SECURITY MATRIX */}
         {activeTab === 'guardrails' && (
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div className="workspace-tab-body">
             <Suspense fallback={<ViewLoader />}>
               <VasoolConsole hideHeader={true} defaultTab="metrics" onBackToStorefront={() => setActiveTab('shopping')} />
             </Suspense>
